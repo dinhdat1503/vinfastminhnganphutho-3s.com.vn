@@ -46,6 +46,27 @@ if (!defined('VFVP_SMTP_PASSWORD')) define('VFVP_SMTP_PASSWORD', defined('SMTP_P
 if (!defined('VFVP_SMTP_ENABLED'))  define('VFVP_SMTP_ENABLED', !empty(VFVP_SMTP_PASSWORD));
 
 add_action('phpmailer_init', function($phpmailer) {
+    $dealer = function_exists('vfvp_get_dealer_profile') ? vfvp_get_dealer_profile() : ['name' => 'VinFast Minh Ngân Phú Thọ 3S'];
+    $is_local = function_exists('wp_get_environment_type')
+        ? wp_get_environment_type() === 'local'
+        : (defined('WP_ENVIRONMENT_TYPE') && WP_ENVIRONMENT_TYPE === 'local');
+
+    if ($is_local && !defined('VFVP_FORCE_EXTERNAL_SMTP')) {
+        $phpmailer->isSMTP();
+        $phpmailer->Host       = defined('VFVP_LOCAL_MAILPIT_HOST') ? VFVP_LOCAL_MAILPIT_HOST : '127.0.0.1';
+        $phpmailer->Port       = defined('VFVP_LOCAL_MAILPIT_PORT') ? (int) VFVP_LOCAL_MAILPIT_PORT : 10008;
+        $phpmailer->SMTPAuth   = false;
+        $phpmailer->SMTPSecure = '';
+        $phpmailer->SMTPAutoTLS = false;
+        if (empty($phpmailer->From) || strpos($phpmailer->From, 'wordpress@') === 0) {
+            $phpmailer->From = function_exists('vfvp_get_safe_mail_from_address') ? vfvp_get_safe_mail_from_address('no-reply') : 'no-reply@vinfastminhnganphutho-3s.local';
+        }
+        if (empty($phpmailer->FromName) || $phpmailer->FromName === 'WordPress') {
+            $phpmailer->FromName = $dealer['name'];
+        }
+        return;
+    }
+
     if (!VFVP_SMTP_ENABLED || empty(VFVP_SMTP_PASSWORD)) return;
     $phpmailer->isSMTP();
     $phpmailer->Host       = VFVP_SMTP_HOST;
@@ -55,35 +76,28 @@ add_action('phpmailer_init', function($phpmailer) {
     $phpmailer->Password   = VFVP_SMTP_PASSWORD;
     $phpmailer->SMTPSecure = PHPMailer\PHPMailer\PHPMailer::ENCRYPTION_STARTTLS;
     $phpmailer->From       = VFVP_SMTP_USERNAME;
-    $phpmailer->FromName   = 'VinFast Minh Ngân Phú Thọ 3S';
-    $phpmailer->SMTPOptions = ['ssl' => ['verify_peer' => false, 'verify_peer_name' => false]];
+    $phpmailer->FromName   = $dealer['name'];
 });
 
-// --- Đảm bảo wp_mail luôn gửi đến toàn bộ danh sách email (Tất cả đều là người nhận chính To:) ---
-add_filter('wp_mail', function($args) {
-    if (!empty($GLOBALS['vf_custom_mail_to'])) {
-        $args['to'] = $GLOBALS['vf_custom_mail_to'];
-        return $args;
-    }
-    $all_emails = VFVP_CONTACT_EMAILS;
-    if (empty($all_emails)) return $args;
+require_once __DIR__ . '/inc/lead-recipients.php';
+require_once __DIR__ . '/inc/dealer-settings.php';
+require_once __DIR__ . '/inc/lead-crm.php';
+require_once __DIR__ . '/inc/seo-schema.php';
+require_once __DIR__ . '/inc/form-security.php';
+require_once __DIR__ . '/inc/quote-form.php';
+require_once __DIR__ . '/inc/test-drive-form.php';
+require_once __DIR__ . '/inc/lead-vehicles.php';
+require_once __DIR__ . '/inc/product-template-pricing.php';
+require_once __DIR__ . '/inc/deposit-request.php';
+require_once __DIR__ . '/inc/accessory-order.php';
+require_once __DIR__ . '/inc/price-records.php';
+if (is_admin()) {
+    require_once __DIR__ . '/inc/price-record-admin.php';
+}
 
-    // Đặt tất cả email đều là người nhận chính (To)
-    $args['to'] = $all_emails;
-
-    return $args;
-});
-
-// --- CF7: Ghi đè recipient của tất cả form sang danh sách email nhận chính (cách nhau bởi dấu phẩy) ---
-add_filter('wpcf7_mail_components', function($components, $contact_form) {
-    $all_emails = VFVP_CONTACT_EMAILS;
-    if (empty($all_emails)) return $components;
-
-    // Trong Contact Form 7, danh sách người nhận chính cách nhau bằng dấu phẩy
-    $components['recipient'] = implode(', ', $all_emails);
-
-    return $components;
-}, 10, 2);
+if (defined('WP_ENVIRONMENT_TYPE') && WP_ENVIRONMENT_TYPE === 'local') {
+    add_filter('wp_speculation_rules_configuration', '__return_null');
+}
 
 // Auto sync official logo if available in theme assets
 $vfg_logo_src = get_stylesheet_directory() . '/assets/images/logo.png';
@@ -100,6 +114,15 @@ add_action('init', function() {
         update_option('vfvp_rewrite_flushed_v2', true);
     }
 });
+
+// ============================================================
+// 🚗 MODULE DỮ LIỆU XE & QUẢN TRỊ BẢNG GIÁ VINFAST (DATA LAYER & ADMIN CRUD)
+// ============================================================
+require_once __DIR__ . '/inc/car-product/catalogue-bootstrap.php';
+require_once __DIR__ . '/inc/promotion-popup.php';
+if (is_admin()) {
+    require_once get_stylesheet_directory() . '/inc/car-product/car-admin-metabox.php';
+}
 
 // ============================================================
 // 🚀 TỰ ĐỘNG XÓA TOÀN BỘ CACHE KHI CÓ CODE MỚI DEPLOY (AUTO PURGE CACHE)
@@ -166,6 +189,14 @@ function vfvp_enqueue_assets() {
     // Child theme - Auto-cache-busting version based on file modification time
     $css_ver = filemtime(get_stylesheet_directory() . '/style.css');
     wp_enqueue_style('flatsome-child', get_stylesheet_directory_uri() . '/style.css', ['flatsome-parent'], $css_ver);
+
+    $vehicle_responsive_css = '/assets/css/vehicle-detail-responsive.css';
+    wp_register_style(
+        'vf-vehicle-detail-responsive',
+        get_stylesheet_directory_uri() . $vehicle_responsive_css,
+        ['flatsome-child'],
+        filemtime(get_stylesheet_directory() . $vehicle_responsive_css)
+    );
     
     // Inject custom inline CSS to forcefully bypass all browser caching for these specific elements
     $force_white_css = "
@@ -199,6 +230,8 @@ function vfvp_enqueue_assets() {
     $modal_js_ver = filemtime(get_stylesheet_directory() . '/assets/js/vfvp-modal.js');
     wp_enqueue_script('vfvp-main', get_stylesheet_directory_uri() . '/assets/js/main.js', ['jquery', 'swiper-js'], $main_js_ver, true);
     wp_enqueue_script('vfvp-modal', get_stylesheet_directory_uri() . '/assets/js/vfvp-modal.js', [], $modal_js_ver, true);
+    wp_add_inline_script('vfvp-modal', 'window.vfLeadVehicles = '
+        . wp_json_encode((object) vfvp_lead_vehicle_options(), JSON_HEX_TAG) . ';', 'before');
 
     // AJAX
     wp_localize_script('vfvp-main', 'vfvpAjax', [
@@ -483,6 +516,7 @@ function vfvp_get_accessories() {
         'post_type'      => 'phu_kien',
         'posts_per_page' => -1,
         'post_status'    => 'publish',
+        'has_password'   => false,
         'orderby'        => 'date',
         'order'          => 'DESC'
     ]);
@@ -495,12 +529,13 @@ function vfvp_get_accessories() {
             $category    = get_post_meta($id, 'category', true) ?: 'Ngoại thất & Tiện ích';
             $cat_slug    = get_post_meta($id, 'cat_slug', true) ?: 'ngoai-that';
             $car_model   = get_post_meta($id, 'car_model', true) ?: 'VF 3';
-            $car_slug    = get_post_meta($id, 'car_slug', true) ?: 'vf3';
+            $car_slug    = get_post_meta($id, 'car_slug', true);
             $thumb_id    = get_post_thumbnail_id($id);
             $img_url     = $thumb_id ? wp_get_attachment_image_url($thumb_id, 'large') : vfvp_get_acc_image_url('acc_mo_hinh_vf3');
 
             $db_items[] = [
                 'id'        => $id,
+                'request_key' => 'post-' . $id,
                 'name'      => get_the_title(),
                 'slug'      => get_post_field('post_name', $id),
                 'price'     => $price,
@@ -763,6 +798,11 @@ function vfvp_get_accessories() {
         ]
     ];
 
+    foreach ($sample_items as &$item) {
+        $item['request_key'] = 'sample-' . $item['id'];
+    }
+    unset($item);
+
     return array_merge($db_items, $sample_items);
 }
 
@@ -875,78 +915,14 @@ function vfvp_get_banner_mlttvn_url() {
 // ============================================================
 // 2. CUSTOM POST TYPE — car_model
 // ============================================================
-add_action('init', 'vfvp_register_cpt');
-function vfvp_register_cpt() {
-    // CPT: Mẫu xe
-    register_post_type('car_model', [
-        'label'               => 'Mẫu xe',
-        'labels'              => [
-            'name'               => 'Mẫu xe',
-            'singular_name'      => 'Mẫu xe',
-            'add_new'            => 'Thêm xe mới',
-            'add_new_item'       => 'Thêm mẫu xe',
-            'edit_item'          => 'Chỉnh sửa xe',
-            'new_item'           => 'Xe mới',
-            'view_item'          => 'Xem xe',
-            'search_items'       => 'Tìm xe',
-            'not_found'          => 'Không tìm thấy xe',
-            'menu_name'          => 'Mẫu xe',
-        ],
-        'public'              => true,
-        'publicly_queryable'  => true,
-        'show_ui'             => true,
-        'show_in_menu'        => true,
-        'query_var'           => true,
-        'rewrite'             => ['slug' => 'xe', 'with_front' => false],
-        'capability_type'     => 'post',
-        'has_archive'         => 'dong-xe',
-        'hierarchical'        => false,
-        'menu_position'       => 5,
-        'menu_icon'           => 'dashicons-car',
-        'supports'            => ['title', 'editor', 'thumbnail', 'excerpt'],
-        'show_in_rest'        => true,
-    ]);
+require_once WP_PLUGIN_DIR . '/vf-vehicle-catalogue/includes/car-model-registration.php';
 
-    // Taxonomy: Phân loại xe (chỉ 2 loại: Xe cá nhân, Xe dịch vụ)
-    register_taxonomy('car_category', 'car_model', [
-        'label'             => 'Phân loại xe',
-        'labels'            => [
-            'name'          => 'Phân loại xe',
-            'singular_name' => 'Phân loại',
-            'search_items'  => 'Tìm loại xe',
-            'all_items'     => 'Tất cả',
-            'edit_item'     => 'Chỉnh sửa',
-            'add_new_item'  => 'Thêm phân loại',
-        ],
-        'hierarchical'      => true,
-        'public'            => true,
-        'show_ui'           => true,
-        'show_admin_column' => true,
-        'rewrite'           => ['slug' => 'phan-loai-xe'],
-        'show_in_rest'      => true,
-    ]);
-}
-
-// Tự động tạo 2 term mặc định
-add_action('init', 'vfvp_create_default_terms', 20);
-function vfvp_create_default_terms() {
-    if (!term_exists('Xe cá nhân', 'car_category')) {
-        wp_insert_term('Xe cá nhân', 'car_category', ['slug' => 'xe-ca-nhan']);
-    }
-    if (!term_exists('Xe dịch vụ', 'car_category')) {
-        wp_insert_term('Xe dịch vụ', 'car_category', ['slug' => 'xe-dich-vu']);
-    }
+// Danh mục bài viết của website.
+add_action('init', static function () {
     if (!term_exists('Bàn giao xe', 'category')) {
         wp_insert_term('Bàn giao xe', 'category', ['slug' => 'ban-giao-xe']);
     }
-}
-
-// Flush rewrite rules khi activate
-add_action('after_switch_theme', 'vfvp_flush_rewrite');
-function vfvp_flush_rewrite() {
-    vfvp_register_cpt();
-    flush_rewrite_rules();
-}
+}, 20);
 
 // ============================================================
 // 3. ACF FIELDS — Đăng ký nếu ACF active
@@ -1330,66 +1306,23 @@ function vfvp_register_acf_fields() {
 }
 
 // ============================================================
-// 4. MEGA MENU HTML (hook vào header)
-// ============================================================
-add_action('wp_footer', 'vfvp_mega_menu_html');
-function vfvp_mega_menu_html() {
-    // Lấy danh sách xe từ CPT car_model
-    $xe_ca_nhan = get_posts([
-        'post_type'      => 'car_model',
-        'posts_per_page' => -1,
-        'tax_query'      => [[
-            'taxonomy' => 'car_category',
-            'field'    => 'slug',
-            'terms'    => 'xe-ca-nhan',
-        ]],
-        'orderby'    => 'menu_order',
-        'order'      => 'ASC',
-    ]);
-
-    $xe_dich_vu = get_posts([
-        'post_type'      => 'car_model',
-        'posts_per_page' => -1,
-        'tax_query'      => [[
-            'taxonomy' => 'car_category',
-            'field'    => 'slug',
-            'terms'    => 'xe-dich-vu',
-        ]],
-        'orderby'    => 'menu_order',
-        'order'      => 'ASC',
-    ]);
-    ?>
-    <!-- Mega Menu Data (dùng bởi JS nếu cần) -->
-    <script>
-    window.vfMegaMenuData = {
-        xeCaNhan: <?php echo json_encode(array_map(function($p) {
-            $price = get_field('car_versions', $p->ID);
-            $firstPrice = !empty($price) ? number_format($price[0]['version_price']/1000000, 0) . ' triệu' : 'Liên hệ';
-            return [
-                'name'  => $p->post_title,
-                'url'   => get_permalink($p->ID),
-                'price' => $firstPrice,
-                'img'   => get_the_post_thumbnail_url($p->ID, 'thumbnail') ?: '',
-            ];
-        }, $xe_ca_nhan)); ?>,
-        xeDichVu: <?php echo json_encode(array_map(function($p) {
-            $price = get_field('car_versions', $p->ID);
-            $firstPrice = !empty($price) ? number_format($price[0]['version_price']/1000000, 0) . ' triệu' : 'Liên hệ';
-            return [
-                'name'  => $p->post_title,
-                'url'   => get_permalink($p->ID),
-                'price' => $firstPrice,
-                'img'   => get_the_post_thumbnail_url($p->ID, 'thumbnail') ?: '',
-            ];
-        }, $xe_dich_vu)); ?>
-    };
-    </script>
-    <?php
-}
-
-// ============================================================
 // 5. AJAX — Lấy dữ liệu xe để so sánh
 // ============================================================
+function vfvp_comparison_prices_html(array $offers) {
+    if (!$offers) {
+        return 'Liên hệ nhận báo giá';
+    }
+
+    $items = '';
+    foreach ($offers as $offer) {
+        $name = esc_html($offer['name']);
+        $price = esc_html(VF_Vehicle_Repository::format_price($offer['price']));
+        $items .= '<li><span>' . $name . '</span> <strong>' . $price . '</strong></li>';
+    }
+
+    return '<ul class="vf-compare-price-list" role="list">' . $items . '</ul>';
+}
+
 add_action('wp_ajax_vfvp_get_car_data', 'vfvp_ajax_get_car_data');
 add_action('wp_ajax_nopriv_vfvp_get_car_data', 'vfvp_ajax_get_car_data');
 function vfvp_ajax_get_car_data() {
@@ -1401,18 +1334,16 @@ function vfvp_ajax_get_car_data() {
         wp_send_json_error('Invalid car');
     }
 
+    $car = class_exists('VF_Vehicle_Repository') ? VF_Vehicle_Repository::get_car($id) : null;
+    if (!$car || ($car['status'] ?? '') === 'BLOCKED') {
+        wp_send_json_error('Invalid car');
+        return;
+    }
     $post = get_post($id);
-
-    // Lấy giá thấp nhất từ repeater versions hoặc regular price
-    $versions = get_field('car_versions', $id) ?: [];
-    $min_price = 0;
-    foreach ($versions as $v) {
-        $p = floatval($v['version_price'] ?? 0);
-        if ($p > 0 && ($min_price === 0 || $p < $min_price)) $min_price = $p;
-    }
-    if ($min_price === 0) {
-        $min_price = floatval(get_post_meta($id, '_price', true) ?: 0);
-    }
+    $offers = VF_Vehicle_Repository::get_public_price_options($id);
+    $min_price = $offers ? min(array_column($offers, 'price')) : 0;
+    $vf7_summary = isset($car['vf7_shared_specs']) ? $car['specs_summary'] : [];
+    $vf2_range = $post->post_name === 'vinfast-vf-2' ? ($car['specs_summary']['range'] ?? null) : null;
 
     $car_img = get_the_post_thumbnail_url($id, 'large');
     $car_img = $car_img ? wp_make_link_relative($car_img) : vfvp_get_car_image_url($post->post_name);
@@ -1422,15 +1353,20 @@ function vfvp_ajax_get_car_data() {
         'name'         => $post->post_title,
         'image'        => $car_img,
         'price'        => $min_price,
-        'seats'        => get_field('car_seats', $id) ?: '–',
-        'battery'      => get_field('car_battery', $id) ?: '–',
-        'range'        => get_field('car_range', $id) ?: '–',
-        'power'        => get_field('car_power', $id) ?: '–',
+        'price_details' => vfvp_comparison_prices_html($offers),
+        'seats'        => $vf7_summary['seats'] ?? (get_field('car_seats', $id) ?: '–'),
+        'battery'      => isset($vf7_summary['usable_battery'])
+            ? $vf7_summary['usable_battery'] . ' (khả dụng)'
+            : (get_field('car_battery', $id) ?: '–'),
+        'range'        => $vf2_range ?? $vf7_summary['range'] ?? (get_field('car_range', $id) ?: '–'),
+        'power'        => $vf7_summary['power'] ?? (get_field('car_power', $id) ?: '–'),
         'torque'       => get_field('car_torque', $id) ?: '–',
         'acceleration' => get_field('car_acceleration', $id) ?: '–',
         'drive'        => get_field('car_drive', $id) ?: '–',
         'dimensions'   => get_field('car_dimensions', $id) ?: '–',
-        'charge_time'  => get_field('car_charge_time', $id) ?: '–',
+        'charge_time'  => $vf7_summary['charging'] ?? (get_field('car_charge_time', $id) ?: '–'),
+        'ac_charging'   => $vf7_summary['ac_charging'] ?? '',
+        'dc_charging'   => $vf7_summary['dc_charging'] ?? '',
     ]);
 }
 
@@ -1448,11 +1384,15 @@ function vfvp_ajax_get_cars_list() {
 
     $result = [];
     foreach ($cars as $car) {
+        $data = class_exists('VF_Vehicle_Repository') ? VF_Vehicle_Repository::get_car($car->ID) : null;
+        if (!$data || ($data['status'] ?? '') === 'BLOCKED') {
+            continue;
+        }
         $terms = wp_get_post_terms($car->ID, 'product_cat');
-        if (empty($terms)) {
+        if (is_wp_error($terms) || empty($terms)) {
             $terms = wp_get_post_terms($car->ID, 'car_category');
         }
-        $cat = !empty($terms) ? $terms[0]->name : 'Ô tô điện VinFast';
+        $cat = !is_wp_error($terms) && !empty($terms) ? $terms[0]->name : 'Ô tô điện VinFast';
         $result[] = [
             'id'       => $car->ID,
             'name'     => $car->post_title,
@@ -2008,6 +1948,7 @@ function vfvp_shortcode_so_sanh() {
           const rows = [
             ['Ảnh xe',                cars.map(c => c.image ? `<img src="${c.image}" style="max-height:100px; object-fit:contain;">` : '–')],
             ['Giá từ (VNĐ)',          cars.map(c => fmt(c.price))],
+            ['Giá bán theo phiên bản', cars.map(c => c.price_details)],
             ['Số chỗ ngồi',           cars.map(c => c.seats)],
             ['Dung lượng pin',         cars.map(c => c.battery)],
             ['Tầm hoạt động',          cars.map(c => c.range)],
@@ -2016,6 +1957,10 @@ function vfvp_shortcode_so_sanh() {
             ['Tăng tốc 0-100 km/h',   cars.map(c => c.acceleration)],
             ['Dẫn động',              cars.map(c => c.drive)],
             ['Kích thước',            cars.map(c => c.dimensions)],
+            ...(cars.some(c => c.ac_charging || c.dc_charging) ? [
+              ['Công suất sạc AC tối đa', cars.map(c => c.ac_charging || '–')],
+              ['Công suất sạc DC tối đa', cars.map(c => c.dc_charging || '–')],
+            ] : []),
             ['Thời gian sạc nhanh',   cars.map(c => c.charge_time)],
           ];
 
@@ -2091,6 +2036,9 @@ function vfvp_floating_sidebar() {
 
 // Redirect /gioi-thieu/ to Homepage #gioi-thieu section
 add_action('template_redirect', function() {
+    if (is_singular(['product', 'car_model'])) {
+        return;
+    }
     $uri = isset($_SERVER['REQUEST_URI']) ? strtolower($_SERVER['REQUEST_URI']) : '';
     if (is_page('gioi-thieu') || strpos($uri, '/gioi-thieu') !== false) {
         wp_redirect(home_url('/#gioi-thieu'), 301);
@@ -2098,8 +2046,25 @@ add_action('template_redirect', function() {
     }
 });
 
+// Khôi phục URL trả góp cũ khi WordPress trả 404.
+add_action('template_redirect', static function () {
+    global $wp;
+
+    if ($wp->request !== 'mua-xe-tra-gop' || !is_404()
+        || !in_array($_SERVER['REQUEST_METHOD'] ?? '', ['GET', 'HEAD'], true)) {
+        return;
+    }
+
+    if (wp_safe_redirect(home_url('/du-toan-chi-phi/#tra-gop'), 301)) {
+        exit;
+    }
+}, 11);
+
 // Auto-route Test Drive & Quote page templates
 add_filter('template_include', function($template) {
+    if (is_singular(['product', 'car_model'])) {
+        return $template;
+    }
     $uri = isset($_SERVER['REQUEST_URI']) ? strtolower($_SERVER['REQUEST_URI']) : '';
 
     if (is_page(['dang-ky-lai-thu', 'lai-thu', 'dang-ky-lai-thu-xe']) || strpos($uri, '/dang-ky-lai-thu') !== false || strpos($uri, '/lai-thu') !== false) {
@@ -2136,11 +2101,12 @@ add_filter('template_include', function($template) {
 // ============================================================
 // 10. SINGLE car_model & VinFast WooCommerce Product Template
 // ============================================================
-// Auto seed pages in WP database so /dang-ky-lai-thu/ and /bao-gia/ do NOT return 404
+// Seed the site's standard pages when their slugs are missing.
 add_action('init', function() {
     $pages = [
         'dang-ky-lai-thu'   => 'Đăng Ký Lái Thử Xe VinFast',
-        'chinh-sach-bao-mat'=> 'Chính Sách Bảo Mật VinFast Vĩnh Phúc',
+        'dat-lich-dich-vu'  => 'Đặt lịch bảo dưỡng VinFast',
+        'chinh-sach-bao-mat'=> 'Chính Sách Bảo Mật VinFast Minh Ngân Phú Thọ',
         'bao-gia'           => 'Nhận Báo Giá Xe VinFast',
         'bao-gia-lan-banh'  => 'Báo Giá Lăn Bánh Xe VinFast',
         'du-toan-chi-phi'   => 'Dự Toán Chi Phí & Trả Góp',
@@ -2164,6 +2130,15 @@ add_filter('template_include', 'vfvp_car_product_template_include', 9999);
 add_filter('single_template', 'vfvp_car_product_template_include', 9999);
 add_filter('woocommerce_template_loader_single_product', 'vfvp_car_product_template_include', 9999);
 function vfvp_car_product_template_include($template) {
+    if (is_singular(['product', 'car_model'])) {
+        $post = get_queried_object();
+        $router = __DIR__ . '/single-product-vinfast.php';
+        if ($post instanceof WP_Post && vf_is_catalogue_post($post, vf_get_all_car_catalogue()) && is_file($router)) {
+            return $router;
+        }
+        return $template;
+    }
+
     $uri = isset($_SERVER['REQUEST_URI']) ? strtolower($_SERVER['REQUEST_URI']) : '';
 
     if (strpos($uri, '/dang-ky-lai-thu') !== false || strpos($uri, '/lai-thu') !== false || is_page(['dang-ky-lai-thu', 'lai-thu'])) {
@@ -2199,23 +2174,6 @@ function vfvp_car_product_template_include($template) {
         }
     }
 
-    if (is_singular('car_model') || is_singular('product')) {
-        $post = get_post();
-        if ($post) {
-            $slug      = strtolower($post->post_name);
-            $car_name  = strtolower($post->post_title);
-            $theme_dir = get_stylesheet_directory() . '/template-parts/product/';
-
-            if (($slug === 'vinfast-vf-9' || strpos($slug, 'vf9') !== false || strpos($slug, 'vf-9') !== false || strpos($car_name, 'vf 9') !== false || strpos($car_name, 'vf9') !== false) && file_exists($theme_dir . 'single-vf9.php')) {
-                return $theme_dir . 'single-vf9.php';
-            }
-
-            $vf_template = get_stylesheet_directory() . '/single-product-vinfast.php';
-            if (file_exists($vf_template)) {
-                return $vf_template;
-            }
-        }
-    }
     return $template;
 }
 
@@ -2317,18 +2275,6 @@ function vfvp_get_car_product_url($slug) {
     return home_url('/product/' . $product_slug . '/');
 }
 
-// Auto-seed and publish all VinFast car product posts so no link returns 404
-add_action('init', 'vfvp_auto_seed_car_posts');
-function vfvp_auto_seed_car_posts() {
-    if (isset($_GET['run_seeder']) || !get_option('vfvp_seeder_ran_v2')) {
-        update_option('vfvp_seeder_ran_v2', 1);
-        $seeder = ABSPATH . 'create-all-vinfast.php';
-        if (file_exists($seeder)) {
-            require_once($seeder);
-        }
-    }
-}
-
 // (Removed) Sync script that caused 120s page hangs has been completely eliminated.
 
 // Filter the_content cho trang Dự toán chi phí lăn bánh
@@ -2356,6 +2302,9 @@ add_shortcode('du_toan_tra_gop', function() {
 
 // Auto-route /phu-kien/ and /phu-kien-xe/ to page-phu-kien.php template
 add_filter('template_include', function($template) {
+    if (is_singular(['product', 'car_model'])) {
+        return $template;
+    }
     if (is_page(['phu-kien', 'phu-kien-xe']) || (isset($_SERVER['REQUEST_URI']) && (strpos($_SERVER['REQUEST_URI'], '/phu-kien') !== false))) {
         $acc_tpl = get_stylesheet_directory() . '/page-phu-kien.php';
         if (file_exists($acc_tpl)) {
@@ -2365,117 +2314,22 @@ add_filter('template_include', function($template) {
     return $template;
 }, 99);
 
-// Dynamic Lead Form Helper: Auto-detects Contact Form 7 or renders VinFast Form
+// Render the matching quote form. Custom shortcode embeds keep their own configuration.
 function vfvp_render_lead_form($selected_car = '', $custom_cf7_shortcode = '') {
-    // 1. If custom CF7 shortcode is passed, render it
-    if (!empty($custom_cf7_shortcode) && shortcode_exists('contact-form-7')) {
-        return do_shortcode($custom_cf7_shortcode);
-    }
-
-    // 2. Render Contact Form 7 form
     if (shortcode_exists('contact-form-7')) {
-        $cf7_forms = get_posts([
-            'post_type'      => 'wpcf7_contact_form',
-            'posts_per_page' => -1,
-            'post_status'    => 'publish'
-        ]);
+        if ($custom_cf7_shortcode !== '') {
+            return do_shortcode($custom_cf7_shortcode);
+        }
 
-        if (empty($cf7_forms)) {
-            // Programmatically auto-create Contact Form 7 form for VinFast Lead Quote
-            $form_body = '<div class="vf-cf7-quote-wrapper">
-<div class="vf-cf7-field"><label>Họ và tên *</label>[text* your-name placeholder "Nguyễn Văn A"]</div>
-<div class="vf-cf7-field"><label>Số điện thoại *</label>[tel* your-tel placeholder "0900 000 000"]</div>
-<div class="vf-cf7-field"><label>Dòng xe quan tâm *</label>[select car-model "VinFast VF 2" "VinFast VF 3" "VinFast VF 5 Plus" "VinFast VF 6" "VinFast VF 7" "VinFast VF 8" "VinFast VF 8 The All New" "VinFast VF 9" "VinFast VF Wild" "VinFast VF MPV 7" "Minio Green" "Herio Green" "Nerio Green" "Limo Green" "EC Van" "eBus"]</div>
-<div class="vf-cf7-field"><label>Phương thức thanh toán</label>[select payment-method "Trả thẳng / Tiền mặt" "Vay ngân hàng trả góp"]</div>
-<div class="full-width"><label>Ghi chú / Yêu cầu thêm</label>[textarea your-message placeholder "Báo giá lăn bánh, màu xe, địa điểm lái thử..."]</div>
-<div class="full-width vf-cf7-submit-wrap">[submit class:vf-btn class:vf-btn-primary "» NHẬN BÁO GIÁ NGAY"]</div>
-</div>';
-
-            $new_cf7_id = wp_insert_post([
-                'post_title'   => 'Nhận Báo Giá Xe VinFast Vĩnh Phúc',
-                'post_content' => $form_body,
-                'post_type'    => 'wpcf7_contact_form',
-                'post_status'  => 'publish'
-            ]);
-
-            if ($new_cf7_id) {
-                update_post_meta($new_cf7_id, '_form', $form_body);
-                update_post_meta($new_cf7_id, '_mail', [
-                    'subject'   => 'Yêu cầu báo giá xe VinFast từ [your-name]',
-                    'sender'    => 'VinFast Vĩnh Phúc <wordpress@' . (isset($_SERVER['HTTP_HOST']) ? $_SERVER['HTTP_HOST'] : 'localhost') . '>',
-                    'body'      => "Họ và tên: [your-name]\nSố điện thoại: [your-tel]\nDòng xe quan tâm: [car-model]\nPhương thức thanh toán: [payment-method]\nGhi chú: [your-message]",
-                    'recipient' => get_option('admin_email'),
-                    'additional_headers' => 'Reply-To: [your-tel]'
-                ]);
-                return do_shortcode('[contact-form-7 id="' . $new_cf7_id . '" title="Nhận Báo Giá Xe VinFast Vĩnh Phúc"]');
-            }
-        } else {
-            $target_form = $cf7_forms[0];
-            foreach ($cf7_forms as $f) {
-                if (mb_strpos(mb_strtolower($f->post_title), 'báo giá') !== false || mb_strpos(mb_strtolower($f->post_title), 'lái thử') !== false) {
-                    $target_form = $f;
-                    break;
-                }
-            }
-            return do_shortcode('[contact-form-7 id="' . $target_form->ID . '" title="' . esc_attr($target_form->post_title) . '"]');
+        $form = wpcf7_get_contact_form_by_title(VFVP_QUOTE_FORM_TITLE);
+        if ($form) {
+            $markup = do_shortcode('[contact-form-7 id="' . (int) $form->id() . '"]');
+            return $selected_car === '' ? $markup : '<div data-vf-lead-selection="' . esc_attr($selected_car) . '">' . $markup . '</div>';
         }
     }
 
-    // 3. Contact Form 7 Form Fields Layout
-    $ev_cars = [
-        'VinFast VF 2', 'VinFast VF 3', 'VinFast VF 5 Plus', 'VinFast VF 6', 
-        'VinFast VF 7', 'VinFast VF 8', 'VinFast VF 8 The All New', 'VinFast VF 9', 
-        'VinFast VF Wild', 'VinFast VF MPV 7', 'Minio Green', 'Herio Green', 'Nerio Green', 'Limo Green', 'EC Van', 'eBus'
-    ];
-    
-    ob_start();
-    ?>
-    <div class="wpcf7">
-      <form class="wpcf7-form init" method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
-        <input type="hidden" name="action" value="vf_submit_lead_form">
-        <?php wp_nonce_field('vf_lead_nonce'); ?>
-        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px 14px;">
-          <div>
-            <label style="display:block; font-size:12px; font-weight:700; color:#1E293B; margin-bottom:3px;">Họ và tên *</label>
-            <span class="wpcf7-form-control-wrap"><input type="text" name="your-name" placeholder="Nguyễn Văn A" required class="wpcf7-form-control wpcf7-text" style="width:100%; height:38px; padding:8px 12px; border:1px solid #CBD5E1; border-radius:6px; font-size:13px; background:#F8FAFC;"></span>
-          </div>
-          <div>
-            <label style="display:block; font-size:12px; font-weight:700; color:#1E293B; margin-bottom:3px;">Số điện thoại *</label>
-            <span class="wpcf7-form-control-wrap"><input type="tel" name="your-tel" placeholder="0900 000 000" required pattern="[0-9]{10,11}" class="wpcf7-form-control wpcf7-tel" style="width:100%; height:38px; padding:8px 12px; border:1px solid #CBD5E1; border-radius:6px; font-size:13px; background:#F8FAFC;"></span>
-          </div>
-          <div>
-            <label style="display:block; font-size:12px; font-weight:700; color:#1E293B; margin-bottom:3px;">Dòng xe quan tâm *</label>
-            <span class="wpcf7-form-control-wrap">
-              <select name="car-model" class="wpcf7-form-control wpcf7-select" style="width:100%; height:38px; padding:6px 12px; border:1px solid #CBD5E1; border-radius:6px; font-size:13px; background:#F8FAFC;">
-                <?php foreach ($ev_cars as $car): ?>
-                  <option value="<?php echo esc_attr($car); ?>" <?php selected($selected_car, $car); ?>><?php echo esc_html($car); ?></option>
-                <?php endforeach; ?>
-              </select>
-            </span>
-          </div>
-          <div>
-            <label style="display:block; font-size:12px; font-weight:700; color:#1E293B; margin-bottom:3px;">Hình thức mua xe</label>
-            <span class="wpcf7-form-control-wrap">
-              <select name="payment-method" class="wpcf7-form-control wpcf7-select" style="width:100%; height:38px; padding:6px 12px; border:1px solid #CBD5E1; border-radius:6px; font-size:13px; background:#F8FAFC;">
-                <option>Trả thẳng / Tiền mặt</option>
-                <option>Vay ngân hàng trả góp</option>
-              </select>
-            </span>
-          </div>
-          <div style="grid-column: 1 / -1;">
-            <label style="display:block; font-size:12px; font-weight:700; color:#1E293B; margin-bottom:3px;">Ghi chú / Yêu cầu thêm</label>
-            <span class="wpcf7-form-control-wrap"><textarea name="your-message" rows="2" placeholder="Nhận báo giá lăn bánh, ưu đãi chính hãng..." class="wpcf7-form-control wpcf7-textarea" style="width:100%; height:52px; padding:8px 12px; border:1px solid #CBD5E1; border-radius:6px; font-size:13px; background:#F8FAFC; resize:none;"></textarea></span>
-          </div>
-          <div style="grid-column: 1 / -1; margin-top:2px;">
-            <button type="submit" class="vf-btn vf-btn-primary wpcf7-submit" style="width:100%; height:42px; font-size:13px;">
-              » NHẬN BÁO GIÁ NGAY
-            </button>
-          </div>
-        </div>
-      </form>
-    </div>
-    <?php
-    return ob_get_clean();
+    $dealer = require __DIR__ . '/inc/dealer-profile.php';
+    return '<p role="status">Chưa mở được biểu mẫu. Vui lòng gọi ' . esc_html($dealer['phone']) . ' để được tư vấn.</p>';
 }
 
 // Filter CF7 output to ensure VinFast VF Wild is available in car-model dropdown
@@ -2518,51 +2372,107 @@ add_shortcode('vf_quote_popup', function($atts) {
     );
 });
 
-// Auto Cleanup Duplicate Pages in WP Database
-add_action('init', function() {
-    if (get_transient('vfvp_cleanup_duplicate_pages_v2')) return;
-    
-    $target_titles = [
-        'Đặt lịch dịch vụ',
-        'Dịch vụ bảo dưỡng',
-        'Dịch vụ sửa chữa',
-        'Chính sách bảo hành'
+// [SECURITY REMEDIATION S1-03] Disabled automatic post deletion on init.
+// Automatic wp_delete_post with force_delete=true creates severe risk of permanent data loss.
+// Cleanup must only be performed through intentional administrative tools or trash, never automatically on init.
+
+// Resolve the existing form without adopting an ambiguous or inactive match.
+function vfvp_cf7_bootstrap_find_form(array $titles, int $known_id = 0) {
+    $args = [
+        'post_type'              => WPCF7_ContactForm::post_type,
+        'post_status'            => array_keys(get_post_stati()),
+        'numberposts'            => 2,
+        'fields'                 => 'ids',
+        'cache_results'          => false,
     ];
-    
-    foreach ($target_titles as $title) {
-        $pages = get_posts([
-            'post_type'      => 'page',
-            'post_status'    => ['publish', 'draft', 'pending', 'trash'],
-            'title'          => $title,
-            'posts_per_page' => -1,
-            'orderby'        => 'ID',
-            'order'          => 'ASC'
-        ]);
-        
-        if (count($pages) > 1) {
-            // Keep the first (original) page, delete all duplicate copies
-            for ($i = 1; $i < count($pages); $i++) {
-                wp_delete_post($pages[$i]->ID, true);
-            }
+    $ids = [];
+    foreach ($titles as $title) {
+        $ids = array_merge($ids, get_posts($args + ['title' => $title]));
+    }
+    $ids = array_values(array_unique(array_map('intval', $ids)));
+
+    $known = $known_id > 0 ? get_post($known_id) : null;
+    if ($known && $known->post_type === WPCF7_ContactForm::post_type && !in_array($known_id, $ids, true)) {
+        return new WP_Error('vfvp_cf7_existing_form_changed', 'An existing contact form requires review.');
+    }
+    if ($ids) {
+        if (count($ids) !== 1 || !vfvp_cf7_bootstrap_form_ready($ids[0], $titles)) {
+            return new WP_Error('vfvp_cf7_form_conflict', 'Contact form matches are ambiguous or inactive.');
+        }
+        return $ids[0];
+    }
+    foreach ($titles as $title) {
+        // A CF7 edit can change the title while keeping the original post slug.
+        if (get_posts($args + ['name' => sanitize_title($title)])) {
+            return new WP_Error('vfvp_cf7_existing_form_changed', 'An existing contact form requires review.');
         }
     }
-    
-    set_transient('vfvp_cleanup_duplicate_pages_v2', 1, DAY_IN_SECONDS);
-});
 
-// Auto Create Official Contact Form 7 for VinFast Car Quote & Accessory Orders
-add_action('init', function() {
-    if (get_transient('vfvp_cf7_quote_created_v4')) return;
+    return 0;
+}
 
-    if (class_exists('WPCF7_ContactForm')) {
+function vfvp_cf7_bootstrap_form_ready(int $id, array $titles): bool {
+    $post = $id > 0 ? get_post($id) : null;
+    return $post
+        && $post->post_type === WPCF7_ContactForm::post_type
+        && $post->post_status === 'publish'
+        && in_array($post->post_title, $titles, true)
+        && trim((string) get_post_meta($id, '_form', true)) !== '';
+}
+
+function vfvp_bootstrap_cf7_forms() {
+    if (!class_exists('WPCF7_ContactForm') || !post_type_exists(WPCF7_ContactForm::post_type) || wp_installing()) {
+        return false;
+    }
+
+    $titles = [
+        'quote'      => [VFVP_QUOTE_FORM_TITLE],
+        'accessory'  => ['Đặt Mua Phụ Kiện VinFast Minh Ngân Phú Thọ'],
+        'test_drive' => [VFVP_TEST_DRIVE_FORM_TITLE, VFVP_TEST_DRIVE_ALT_TITLE],
+    ];
+    $key = 'vfvp_cf7_quote_created_v5';
+    $marker = get_transient($key);
+    // Neither the old v4 marker nor a scalar v5 marker proves that these forms exist.
+    if (is_array($marker) && array_keys($marker) === array_keys($titles)) {
+        $ready = true;
+        foreach ($titles as $role => $names) {
+            if (!is_int($marker[$role]) || !vfvp_cf7_bootstrap_form_ready($marker[$role], $names)) {
+                $ready = false;
+                break;
+            }
+        }
+        if ($ready) {
+            return true;
+        }
+    }
+
+    global $wpdb;
+    // Serialize only this site's bootstrap across requests. A competing request can retry later.
+    $lock_name = 'vfvp_cf7_' . substr(hash('sha256', DB_NAME . ':' . $wpdb->posts), 0, 48);
+    $lock = (string) $wpdb->get_var($wpdb->prepare('SELECT GET_LOCK(%s, 0)', $lock_name));
+    if ($lock === '0') {
+        return false;
+    }
+    if ($lock !== '1') {
+        return new WP_Error('vfvp_cf7_lock_failed', 'Contact form bootstrap could not acquire its lock.');
+    }
+
+    try {
+        $ids = [];
+        foreach ($titles as $role => $names) {
+            $known_id = is_array($marker) ? (int) ($marker[$role] ?? 0) : 0;
+            $id = vfvp_cf7_bootstrap_find_form($names, $known_id);
+            if (is_wp_error($id)) {
+                return $id;
+            }
+            $ids[$role] = $id;
+        }
+        if ($marker !== false) {
+            delete_transient($key);
+        }
+
         // 1. Quote Form
-        $existing_quote = get_posts([
-            'post_type'   => 'wpcf7_contact_form',
-            'title'       => 'Nhận Báo Giá Xe VinFast Vĩnh Phúc',
-            'post_status' => 'publish'
-        ]);
-
-        if (empty($existing_quote)) {
+        if (!$ids['quote']) {
             $form_content = '<div class="vf-cf7-quote-wrapper">
 <div class="vf-cf7-field-group">
   <label>Họ và tên *</label>
@@ -2574,7 +2484,7 @@ add_action('init', function() {
 </div>
 <div class="vf-cf7-field-group">
   <label>Dòng xe quan tâm *</label>
-  [select* car-model "VinFast VF 2" "VinFast VF 3" "VinFast VF 5 Plus" "VinFast VF 6" "VinFast VF 7" "VinFast VF 8" "VinFast VF 8 The All New" "VinFast VF 9" "VinFast VF MPV 7" "Minio Green" "Herio Green" "Nerio Green" "Limo Green" "EC Van" "eBus"]
+  [select* car-model]
 </div>
 <div class="vf-cf7-field-group">
   <label>Hình thức mua xe</label>
@@ -2590,20 +2500,17 @@ add_action('init', function() {
 </div>';
 
             $contact_form = WPCF7_ContactForm::get_template([
-                'title' => 'Nhận Báo Giá Xe VinFast Vĩnh Phúc'
+                'title' => VFVP_QUOTE_FORM_TITLE
             ]);
             $contact_form->set_properties(['form' => $form_content]);
-            $contact_form->save();
+            $ids['quote'] = (int) $contact_form->save();
+            if (!$ids['quote']) {
+                return new WP_Error('vfvp_cf7_quote_save_failed', 'Could not create the quote form.');
+            }
         }
 
         // 2. Accessory Order Form
-        $existing_acc = get_posts([
-            'post_type'   => 'wpcf7_contact_form',
-            'title'       => 'Đặt Mua Phụ Kiện VinFast Vĩnh Phúc',
-            'post_status' => 'publish'
-        ]);
-
-        if (empty($existing_acc)) {
+        if (!$ids['accessory']) {
             $acc_content = '<div class="vf-cf7-quote-wrapper">
 <div class="vf-cf7-field-group">
   <label>Sản phẩm phụ kiện:</label>
@@ -2623,7 +2530,7 @@ add_action('init', function() {
 </div>
 <div class="vf-cf7-field-group">
   <label>Dòng xe đang sử dụng</label>
-  [select car-model "VinFast VF 2" "VinFast VF 3" "VinFast VF 5 Plus" "VinFast VF 6" "VinFast VF 7" "VinFast VF 8" "VinFast VF 8 The All New" "VinFast VF 9" "VinFast VF MPV 7" "Minio Green" "Herio Green" "Nerio Green" "Limo Green" "EC Van" "Khác / Chưa mua xe"]
+  [select* car-model]
 </div>
 <div class="vf-cf7-field-group full-width">
   <label>Ghi chú / Yêu cầu thêm</label>
@@ -2635,29 +2542,26 @@ add_action('init', function() {
 </div>';
 
             $acc_form = WPCF7_ContactForm::get_template([
-                'title' => 'Đặt Mua Phụ Kiện VinFast Vĩnh Phúc'
+                'title' => 'Đặt Mua Phụ Kiện VinFast Minh Ngân Phú Thọ'
             ]);
             $acc_form->set_properties([
                 'form' => $acc_content,
                 'mail' => [
                     'subject'   => 'Yêu cầu đặt mua phụ kiện [accessory-name] từ [your-name]',
-                    'sender'    => 'VinFast Vĩnh Phúc <wordpress@' . (isset($_SERVER['HTTP_HOST']) ? $_SERVER['HTTP_HOST'] : 'localhost') . '>',
-                    'body'      => "YÊU CẦU ĐẶT MUA PHỤ KIỆN TỪ WEBSITE VINFAST VĨNH PHÚC\n--------------------------------------------------\nSản phẩm phụ kiện: [accessory-name]\nGiá tham khảo: [accessory-price]\nHọ và tên: [your-name]\nSố điện thoại: [your-tel]\nDòng xe đang sử dụng: [car-model]\nGhi chú: [your-message]\nThời gian gửi: [_date] [_time]",
+                    'sender'    => 'VinFast Minh Ngân Phú Thọ <wordpress@' . (isset($_SERVER['HTTP_HOST']) ? $_SERVER['HTTP_HOST'] : 'localhost') . '>',
+                    'body'      => "YÊU CẦU ĐẶT MUA PHỤ KIỆN TỪ WEBSITE VINFAST MINH NGÂN PHÚ THỌ\n--------------------------------------------------\nSản phẩm phụ kiện: [accessory-name]\nGiá tham khảo: [accessory-price]\nHọ và tên: [your-name]\nSố điện thoại: [your-tel]\nDòng xe đang sử dụng: [car-model]\nGhi chú: [your-message]\nThời gian gửi: [_date] [_time]",
                     'recipient' => get_option('admin_email'),
                     'additional_headers' => 'Reply-To: [your-tel]'
                 ]
             ]);
-            $acc_form->save();
+            $ids['accessory'] = (int) $acc_form->save();
+            if (!$ids['accessory']) {
+                return new WP_Error('vfvp_cf7_accessory_save_failed', 'Could not create the accessory form.');
+            }
         }
 
-        // 3. Test Drive Form
-        $existing_testdrive = get_posts([
-            'post_type'   => 'wpcf7_contact_form',
-            'title'       => 'Đăng Ký Lái Thử VinFast Vĩnh Phúc',
-            'post_status' => 'publish'
-        ]);
-
-        if (empty($existing_testdrive)) {
+        // 3. Test Drive Form (including the existing legacy title)
+        if (!$ids['test_drive']) {
             $td_content = '<div class="vf-cf7-quote-wrapper">
 <div class="vf-cf7-field-group">
   <label>Họ và tên *</label>
@@ -2669,7 +2573,7 @@ add_action('init', function() {
 </div>
 <div class="vf-cf7-field-group">
   <label>Dòng xe muốn lái thử *</label>
-  [select* car-model "VinFast VF 2" "VinFast VF 3" "VinFast VF 5 Plus" "VinFast VF 6" "VinFast VF 7" "VinFast VF 8" "VinFast VF 8 The All New" "VinFast VF 9" "VinFast VF Wild" "VinFast VF MPV 7" "Minio Green" "Herio Green" "Nerio Green" "Limo Green" "EC Van" "eBus"]
+  [select* car-model id:vf-td-model]
 </div>
 <div class="vf-cf7-field-group">
   <label>Hình thức mua xe</label>
@@ -2685,139 +2589,47 @@ add_action('init', function() {
 </div>';
 
             $td_form = WPCF7_ContactForm::get_template([
-                'title' => 'Đăng Ký Lái Thử VinFast Vĩnh Phúc'
+                'title' => VFVP_TEST_DRIVE_FORM_TITLE,
             ]);
             $td_form->set_properties([
-                'form' => $td_content,
+                'form' => vfvp_test_drive_form_fields($td_content),
                 'mail' => [
                     'active'    => true,
-                    'subject'   => '[LÁI THỬ] [your-name] - [your-tel] đăng ký lái thử [car-model]',
-                    'sender'    => 'VinFast Vĩnh Phúc <wordpress@' . (isset($_SERVER['HTTP_HOST']) ? $_SERVER['HTTP_HOST'] : 'localhost') . '>',
-                    'body'      => "=== ĐĂNG KÝ LÁI THỬ XE VINFAST VĨNH PHÚC ===\n\nHọ và tên     : [your-name]\nSố điện thoại : [your-tel]\nDòng xe       : [car-model]\nHình thức mua : [payment-method]\nGhi chú       : [your-message]\n\nThời gian gửi : [_date] [_time]\nNguồn website : [_site_url]\n\n--- VinFast Vĩnh Phúc ---",
+                    'subject'   => '[LÁI THỬ] [car-model]',
+                    'sender'    => 'VinFast Minh Ngân Phú Thọ 3S <' . VFVP_SMTP_USERNAME . '>',
+                    'body'      => "Họ và tên: [your-name]\nSố điện thoại: [your-tel]\nDòng xe: [car-model]\nĐịa điểm lái thử: [drive-location]\nHình thức mua: [payment-method]\nGhi chú: [your-message]",
                     'recipient' => get_option('admin_email'),
-                    'additional_headers' => 'Reply-To: [your-tel]'
+                    'additional_headers' => ''
                 ]
             ]);
-            $td_form->save();
-        }
-    }
-
-    set_transient('vfvp_cf7_quote_created_v5', 1, DAY_IN_SECONDS);
-});
-
-// Helper function to render Accessory CF7 Form
-function vfvp_render_acc_form() {
-    if (shortcode_exists('contact-form-7')) {
-        $cf7_forms = get_posts([
-            'post_type'   => 'wpcf7_contact_form',
-            'posts_per_page' => -1,
-            'post_status' => 'publish'
-        ]);
-
-        foreach ($cf7_forms as $f) {
-            if (mb_strpos(mb_strtolower($f->post_title), 'phụ kiện') !== false) {
-                return do_shortcode('[contact-form-7 id="' . $f->ID . '" title="' . esc_attr($f->post_title) . '"]');
+            $ids['test_drive'] = (int) $td_form->save();
+            if (!$ids['test_drive']) {
+                return new WP_Error('vfvp_cf7_test_drive_save_failed', 'Could not create the test-drive form.');
             }
         }
-    }
 
-    // Fallback native HTML form
-    ob_start();
-    ?>
-    <form class="wpcf7-form init" method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
-      <input type="hidden" name="action" value="vf_submit_acc_form">
-      <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px 14px;">
-        <div>
-          <label style="display:block; font-size:12px; font-weight:700; color:#1E293B; margin-bottom:3px;">Sản phẩm phụ kiện:</label>
-          <input type="text" name="accessory-name" id="vf-cf7-acc-name" readonly class="wpcf7-form-control wpcf7-text" style="width:100%; height:38px; padding:8px 12px; border:1px solid #CBD5E1; border-radius:6px; font-size:13px; background:#F1F5F9;">
-        </div>
-        <div>
-          <label style="display:block; font-size:12px; font-weight:700; color:#1E293B; margin-bottom:3px;">Giá tham khảo:</label>
-          <input type="text" name="accessory-price" id="vf-cf7-acc-price" readonly class="wpcf7-form-control wpcf7-text" style="width:100%; height:38px; padding:8px 12px; border:1px solid #CBD5E1; border-radius:6px; font-size:13px; background:#F1F5F9; font-weight:700; color:#2563EB;">
-        </div>
-        <div>
-          <label style="display:block; font-size:12px; font-weight:700; color:#1E293B; margin-bottom:3px;">Họ và tên *</label>
-          <input type="text" name="your-name" placeholder="Nguyễn Văn A" required class="wpcf7-form-control wpcf7-text" style="width:100%; height:38px; padding:8px 12px; border:1px solid #CBD5E1; border-radius:6px; font-size:13px; background:#F8FAFC;">
-        </div>
-        <div>
-          <label style="display:block; font-size:12px; font-weight:700; color:#1E293B; margin-bottom:3px;">Số điện thoại *</label>
-          <input type="tel" name="your-tel" placeholder="0900 000 000" required pattern="[0-9]{10,11}" class="wpcf7-form-control wpcf7-tel" style="width:100%; height:38px; padding:8px 12px; border:1px solid #CBD5E1; border-radius:6px; font-size:13px; background:#F8FAFC;">
-        </div>
-        <div style="grid-column: 1 / -1;">
-          <label style="display:block; font-size:12px; font-weight:700; color:#1E293B; margin-bottom:3px;">Dòng xe đang sử dụng</label>
-          <select name="car-model" class="wpcf7-form-control wpcf7-select" style="width:100%; height:38px; padding:6px 12px; border:1px solid #CBD5E1; border-radius:6px; font-size:13px; background:#F8FAFC;">
-            <option>VinFast VF 3</option>
-            <option>VinFast VF 5 Plus</option>
-            <option>VinFast VF 6</option>
-            <option>VinFast VF 7</option>
-            <option>VinFast VF 8</option>
-            <option>VinFast VF 9</option>
-            <option>Khác / Chưa mua xe</option>
-          </select>
-        </div>
-        <div style="grid-column: 1 / -1;">
-          <label style="display:block; font-size:12px; font-weight:700; color:#1E293B; margin-bottom:3px;">Ghi chú / Yêu cầu thêm</label>
-          <textarea name="your-message" rows="2" placeholder="Nhập màu sắc, số lượng hoặc địa chỉ giao hàng..." class="wpcf7-form-control wpcf7-textarea" style="width:100%; height:52px; padding:8px 12px; border:1px solid #CBD5E1; border-radius:6px; font-size:13px; background:#F8FAFC; resize:none;"></textarea>
-        </div>
-        <div style="grid-column: 1 / -1; margin-top:2px;">
-          <button type="submit" class="vf-btn vf-btn-primary wpcf7-submit" style="width:100%; height:42px; font-size:13px;">
-            » GỬI YÊU CẦU ĐẶT HÀNG NGAY
-          </button>
-        </div>
-      </div>
-    </form>
-    <?php
-    return ob_get_clean();
+        foreach ($titles as $role => $names) {
+            if (!vfvp_cf7_bootstrap_form_ready($ids[$role], $names)) {
+                return new WP_Error('vfvp_cf7_form_not_ready', 'Contact form bootstrap did not produce all required forms.');
+            }
+        }
+
+        if (!set_transient($key, $ids, DAY_IN_SECONDS) && get_transient($key) !== $ids) {
+            return new WP_Error('vfvp_cf7_marker_failed', 'Contact form bootstrap could not save its completion marker.');
+        }
+        return true;
+    } finally {
+        $wpdb->get_var($wpdb->prepare('SELECT RELEASE_LOCK(%s)', $lock_name));
+    }
 }
 
-
-
-
-// ============================================================
-// AJAX HANDLERS FOR ACCESSORY ORDERS & LEAD QUOTE EMAILS
-// ============================================================
-add_action('wp_ajax_vf_submit_acc_order', 'vf_handle_acc_order_submission');
-add_action('wp_ajax_nopriv_vf_submit_acc_order', 'vf_handle_acc_order_submission');
-
-function vf_handle_acc_order_submission() {
-    check_ajax_referer('vfvp_ajax_nonce', 'nonce');
-
-    $prod_name  = isset($_POST['prod_name']) ? sanitize_text_field($_POST['prod_name']) : '';
-    $prod_price = isset($_POST['prod_price']) ? sanitize_text_field($_POST['prod_price']) : '';
-    $name       = isset($_POST['name']) ? sanitize_text_field($_POST['name']) : '';
-    $phone      = isset($_POST['phone']) ? sanitize_text_field($_POST['phone']) : '';
-    $car_model  = isset($_POST['car_model']) ? sanitize_text_field($_POST['car_model']) : '';
-    $note       = isset($_POST['note']) ? sanitize_textarea_field($_POST['note']) : '';
-
-    if (empty($name) || empty($phone)) {
-        wp_send_json_error(['message' => 'Vui lòng điền đầy đủ Họ tên và Số điện thoại']);
+// CF7 registers its post type before firing wpcf7_init.
+add_action('wpcf7_init', static function () {
+    $result = vfvp_bootstrap_cf7_forms();
+    if (is_wp_error($result) && WP_DEBUG) {
+        error_log('VinFast CF7 bootstrap: ' . $result->get_error_code());
     }
-
-    $to = get_option('admin_email');
-    $subject = '[ĐẶT MUA PHỤ KIỆN] ' . $prod_name . ' - ' . $name . ' (' . $phone . ')';
-
-    $body = "YÊU CẦU ĐẶT MUA PHỤ KIỆN TỪ WEBSITE VINFAST MINH NGÂN PHÚ THỌ\n";
-    $body .= "--------------------------------------------------\n";
-    $body .= "Sản phẩm phụ kiện: " . $prod_name . "\n";
-    $body .= "Giá tham khảo: " . $prod_price . "\n";
-    $body .= "Họ và tên khách hàng: " . $name . "\n";
-    $body .= "Số điện thoại: " . $phone . "\n";
-    $body .= "Dòng xe đang sử dụng: " . $car_model . "\n";
-    $body .= "Ghi chú / Yêu cầu: " . ($note ? $note : 'Không có') . "\n";
-    $body .= "Thời gian gửi: " . date_i18n('Y-m-d H:i:s') . "\n";
-    $body .= "--------------------------------------------------\n";
-
-    $headers = [
-        'Content-Type: text/plain; charset=UTF-8',
-        'From: VinFast Minh Ngân Phú Thọ 3S <wordpress@' . (isset($_SERVER['HTTP_HOST']) ? $_SERVER['HTTP_HOST'] : 'localhost') . '>'
-    ];
-
-    wp_mail($to, $subject, $body, $headers);
-
-    wp_send_json_success([
-        'message' => 'Cảm ơn bạn ' . $name . '! Yêu cầu đặt mua "' . $prod_name . '" đã được gửi thành công về hệ thống VinFast Minh Ngân Phú Thọ 3S. Chuyên viên tư vấn sẽ liên hệ với bạn qua SĐT ' . $phone . ' ngay.'
-    ]);
-}
+});
 
 // Auto Create Sample Post & Sample Accessory Demo
 add_action('init', function() {
@@ -2833,8 +2645,8 @@ add_action('init', function() {
     if (empty($existing_post)) {
         wp_insert_post([
             'post_title'   => '🎉 Ưu Đãi Tháng 7/2026: Tặng 100% Lệ Phí Trước Bạ Cho Xe Điện VinFast',
-            'post_content' => 'VinFast Vĩnh Phúc trân trọng thông báo chương trình ưu đãi đặc biệt trong tháng 7/2026: Hỗ trợ 100% lệ phí trước bạ, tặng bộ sạc di động 3.5kW chính hãng và gói bảo dưỡng 3 năm miễn phí cho các dòng ô tô điện VF 3, VF 5 Plus, VF 6, VF 7, VF 8, VF 9.',
-            'post_excerpt' => 'VinFast Vĩnh Phúc hỗ trợ 100% lệ phí trước bạ & tặng sạc chính hãng trong tháng 7/2026.',
+            'post_content' => 'VinFast Minh Ngân Phú Thọ trân trọng thông báo chương trình ưu đãi đặc biệt trong tháng 7/2026: Hỗ trợ 100% lệ phí trước bạ, tặng bộ sạc di động 3.5kW chính hãng và gói bảo dưỡng 3 năm miễn phí cho các dòng ô tô điện VF 3, VF 5 Plus, VF 6, VF 7, VF 8, VF 9.',
+            'post_excerpt' => 'VinFast Minh Ngân Phú Thọ hỗ trợ 100% lệ phí trước bạ & tặng sạc chính hãng trong tháng 7/2026.',
             'post_status'  => 'publish',
             'post_type'    => 'post'
         ]);
@@ -2965,79 +2777,6 @@ add_action('init', function() {
     set_transient('vfvp_deposit_page_created_v3', 1, DAY_IN_SECONDS);
 });
 
-// Xử lý AJAX Form Đặt Cọc Xe
-add_action('wp_ajax_vf_submit_deposit_form', 'vfvp_handle_deposit_form_ajax');
-add_action('wp_ajax_nopriv_vf_submit_deposit_form', 'vfvp_handle_deposit_form_ajax');
-function vfvp_handle_deposit_form_ajax() {
-    check_ajax_referer('vf_deposit_nonce', 'vf_deposit_nonce_field');
-
-    $name     = sanitize_text_field($_POST['customer_name'] ?? '');
-    $phone    = sanitize_text_field($_POST['customer_phone'] ?? '');
-    $email    = sanitize_email($_POST['customer_email'] ?? '');
-    $car      = sanitize_text_field($_POST['car_model'] ?? '');
-    $battery  = sanitize_text_field($_POST['battery_type'] ?? '');
-    $color    = sanitize_text_field($_POST['car_color'] ?? '');
-    $payment  = sanitize_text_field($_POST['payment_type'] ?? '');
-    $location = sanitize_text_field($_POST['delivery_location'] ?? '');
-    $note     = sanitize_textarea_field($_POST['customer_note'] ?? '');
-
-    if (empty($name) || empty($phone)) {
-        wp_send_json_error(['message' => 'Vui lòng điền đầy đủ họ tên và số điện thoại.']);
-    }
-
-    // Tiêu đề email
-    $subject = "⚡ [YÊU CẦU ĐẶT CỌC XE] {$car} - Khách hàng: {$name} ({$phone})";
-
-    // Nội dung email
-    $body  = "Kính gửi Ban Quản Lý VinFast Minh Ngân Phú Thọ 3S,\n\n";
-    $body .= "Hệ thống vừa ghi nhận một YÊU CẦU ĐẶT CỌC XE ĐIỆN mới với thông tin chi tiết như sau:\n";
-    $body .= "--------------------------------------------------------\n";
-    $body .= "👤 Họ và tên khách hàng: {$name}\n";
-    $body .= "📞 Số điện thoại: {$phone}\n";
-    $body .= "📧 Email: {$email}\n";
-    $body .= "🚗 Dòng xe đặt cọc: {$car}\n";
-    $body .= "🔋 Gói Pin: {$battery}\n";
-    $body .= "🎨 Màu ngoại thất: {$color}\n";
-    $body .= "💳 Hình thức thanh toán: {$payment}\n";
-    $body .= "📍 Địa điểm nhận xe: {$location}\n";
-    $body .= "📝 Ghi chú của khách: {$note}\n";
-    $body .= "⏱️ Thời gian gửi: " . current_time('d/m/Y H:i:s') . "\n";
-    $body .= "--------------------------------------------------------\n\n";
-    $body .= "Vui lòng liên hệ lại khách hàng trong vòng 10 phút để xác nhận đơn cọc và gửi phiếu thu hợp đồng.\n\n";
-    $body .= "Trân trọng,\nHệ Thống Website VinFast Minh Ngân Phú Thọ 3S";
-
-    $headers = [
-        'Content-Type: text/plain; charset=UTF-8',
-        'From: VinFast Minh Ngân Phú Thọ 3S <' . (defined('VFVP_SMTP_USERNAME') ? VFVP_SMTP_USERNAME : get_option('admin_email')) . '>',
-    ];
-    if (!empty($email)) {
-        $headers[] = 'Reply-To: ' . $email;
-    }
-
-    $emails = defined('VFVP_CONTACT_EMAILS') ? VFVP_CONTACT_EMAILS : [get_option('admin_email')];
-    @wp_mail($emails, $subject, $body, $headers);
-
-    // Bắn thông báo Telegram khi có khách đặt cọc
-    $tg_msg  = "🚗 <b>[YÊU CẦU ĐẶT CỌC XE VINFAST]</b>\n";
-    $tg_msg .= "👤 <b>Khách hàng:</b> {$name}\n";
-    $tg_msg .= "📞 <b>Số điện thoại:</b> <code>{$phone}</code>\n";
-    if (!empty($email)) $tg_msg .= "📧 <b>Email:</b> {$email}\n";
-    $tg_msg .= "🚙 <b>Dòng xe:</b> <b>{$car}</b>\n";
-    $tg_msg .= "🎨 <b>Màu xe:</b> {$color}\n";
-    $tg_msg .= "🔋 <b>Gói pin:</b> {$battery}\n";
-    $tg_msg .= "💳 <b>Thanh toán:</b> {$payment}\n";
-    if (!empty($location)) $tg_msg .= "📍 <b>Địa chỉ:</b> {$location}\n";
-    if (!empty($note)) $tg_msg .= "📝 <b>Ghi chú:</b> {$note}\n";
-    $tg_msg .= "⏱️ <b>Thời gian:</b> " . current_time('d/m/Y H:i:s');
-    vfvp_send_telegram($tg_msg);
-
-    wp_send_json_success([
-        'message' => 'Gửi yêu cầu đặt cọc thành công!',
-        'car'     => $car,
-        'name'    => $name
-    ]);
-}
-
 // ============================================================
 // 🤖 TELEGRAM NOTIFICATION HELPER
 // ============================================================
@@ -3071,91 +2810,9 @@ function vfvp_send_telegram($text) {
 }
 
 // ============================================================
-// 📩 XỬ LÝ FORM ĐĂNG KÝ TƯ VẤN DỊCH VỤ WEB (FOOTER CỘT 4)
-// Task: FOOTER-02 | Nonce, Honeypot, Rate Limit, Lead Source, Email & Telegram
+// 📩 FORM ĐĂNG KÝ TƯ VẤN DỊCH VỤ WEB (FOOTER CỘT 4)
+// Handler vfvp_handle_footer_service_form() đã chuyển sang inc/form-security.php
 // ============================================================
-add_action('wp_ajax_vf_submit_footer_service_form', 'vfvp_handle_footer_service_form');
-add_action('wp_ajax_nopriv_vf_submit_footer_service_form', 'vfvp_handle_footer_service_form');
-function vfvp_handle_footer_service_form() {
-    // 1. Kiểm tra Nonce bảo mật
-    if (!isset($_POST['vf_consult_nonce']) || !wp_verify_nonce($_POST['vf_consult_nonce'], 'vf_footer_consult_nonce')) {
-        wp_send_json_error([
-            'message' => 'Yêu cầu không hợp lệ hoặc phiên làm việc đã hết hạn. Vui lòng tải lại trang.'
-        ]);
-    }
-
-    // 2. Chống bot spam qua Honeypot field (nếu field này có dữ liệu -> bot)
-    if (!empty($_POST['vf_hp_check'])) {
-        wp_send_json_error([
-            'message' => 'Phát hiện yêu cầu bất thường. Vui lòng thử lại.'
-        ]);
-    }
-
-    // 3. Giới hạn tần suất gửi (Rate Limiting per IP — 45s cooldown)
-    $client_ip = sanitize_text_field($_SERVER['REMOTE_ADDR'] ?? '');
-    $rate_key = 'vf_footer_rate_' . md5($client_ip);
-    if (get_transient($rate_key)) {
-        wp_send_json_error([
-            'message' => 'Hệ thống đã nhận yêu cầu của bạn. Vui lòng đợi trong giây lát trước khi gửi lại.'
-        ]);
-    }
-
-    // 4. Validate & Sanitize số điện thoại (Chuẩn di động Việt Nam: 10 chữ số, bắt đầu bằng 0)
-    $raw_phone = sanitize_text_field($_POST['phone'] ?? '');
-    $clean_phone = preg_replace('/[^0-9]/', '', $raw_phone);
-
-    if (empty($clean_phone) || (!preg_match('/^0[35789][0-9]{8}$/', $clean_phone) && !preg_match('/^0[1-9][0-9]{8}$/', $clean_phone))) {
-        wp_send_json_error([
-            'message' => 'Vui lòng nhập số điện thoại hợp lệ (10 chữ số, bắt đầu bằng 0).'
-        ]);
-    }
-
-    // 5. Ghi nhận nguồn lead rõ ràng (Tư vấn dịch vụ làm website Catchie)
-    $lead_source = sanitize_text_field($_POST['lead_source'] ?? 'footer_web_service_consultation');
-    $time = current_time('d/m/Y H:i:s');
-    $subject = "⚡ [YÊU CẦU TƯ VẤN THIẾT KẾ WEB] Khách hàng SĐT: {$clean_phone}";
-
-    $body  = "Kính gửi Ban Quản Trị / Bộ Phận Thiết Kế Website Catchie,\n\n";
-    $body .= "Hệ thống vừa tiếp nhận yêu cầu ĐĂNG KÝ TƯ VẤN DỊCH VỤ WEB từ Chân trang (Footer):\n";
-    $body .= "--------------------------------------------------------\n";
-    $body .= "📞 Số điện thoại khách hàng: {$clean_phone}\n";
-    $body .= "🎯 Mục yêu cầu: Tư Vấn Dịch Vụ Thiết Kế & Phát Triển Website\n";
-    $body .= "🌐 Nguồn tiếp nhận: {$lead_source} (VinFast Minh Ngân Phú Thọ 3S)\n";
-    $body .= "⏱️ Thời gian tiếp nhận: {$time}\n";
-    $body .= "💻 Địa chỉ IP: {$client_ip}\n";
-    $body .= "--------------------------------------------------------\n\n";
-    $body .= "Vui lòng liên hệ lại khách hàng qua Zalo / Số điện thoại để tư vấn chi tiết.\n\n";
-    $body .= "Trân trọng,\nHệ Thống Website VinFast Minh Ngân Phú Thọ 3S";
-
-    $headers = [
-        'Content-Type: text/plain; charset=UTF-8',
-        'From: VinFast Minh Ngân Phú Thọ 3S <' . (defined('VFVP_SMTP_USERNAME') ? VFVP_SMTP_USERNAME : get_option('admin_email')) . '>',
-    ];
-
-    $target_emails = defined('VFVP_CONTACT_EMAILS') ? VFVP_CONTACT_EMAILS : [get_option('admin_email')];
-    $mail_sent = @wp_mail($target_emails, $subject, $body, $headers);
-
-    // Bắn thông báo Telegram nếu cấu hình
-    $tg_msg  = "⚡ <b>[YÊU CẦU TƯ VẤN DỊCH VỤ LÀM WEB]</b>\n";
-    $tg_msg .= "📞 <b>Số điện thoại:</b> <code>{$clean_phone}</code>\n";
-    $tg_msg .= "🎯 <b>Dịch vụ:</b> Thiết Kế & Phát Triển Website (Catchie)\n";
-    $tg_msg .= "⏱️ <b>Thời gian:</b> {$time}";
-    @vfvp_send_telegram($tg_msg);
-
-    // 6. Trả kết quả: Chỉ hiển thị thành công khi mail được gửi thực tế
-    if ($mail_sent) {
-        // Thiết lập cooldown 45s cho IP này
-        set_transient($rate_key, 1, 45);
-
-        wp_send_json_success([
-            'message' => 'Đăng ký thành công! Chuyên viên sẽ liên hệ hỗ trợ tư vấn dịch vụ web trong ít phút.'
-        ]);
-    } else {
-        wp_send_json_error([
-            'message' => 'Hệ thống đang bận. Quý khách vui lòng liên hệ Zalo 0971.69.2675 để được hỗ trợ trực tiếp.'
-        ]);
-    }
-}
 
 /**
  * Đăng ký ACF Field Group cho Cinematic Motion Hero & Dynamic Car Slider

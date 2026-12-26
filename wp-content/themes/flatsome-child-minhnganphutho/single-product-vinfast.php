@@ -1,48 +1,69 @@
 <?php
 /**
  * Template Name: VinFast Product Page Router
- * Tự động điều phối và nạp đúng file Template mô-đun chuyên biệt cho từng xe
  */
 
 defined('ABSPATH') || exit;
 
-$post_id   = get_the_ID();
-$slug      = strtolower(get_post_field('post_name', $post_id));
-$car_name  = strtolower(get_the_title($post_id));
-$theme_dir = get_stylesheet_directory() . '/template-parts/product/';
-
-$routes = [
-    'vf9'        => ['vf-9', 'vf9'],
-    'vf3'        => ['vf-3', 'vf3'],
-    'vf5'        => ['vf-5', 'vf5'],
-    'vf6'        => ['vf-6', 'vf6'],
-    'mpv7'       => ['mpv-7', 'mpv7', 'mpv'],
-    'vf7'        => ['vf-7', 'vf7'],
-    'vf8_allnew' => ['vf-8-all', 'all-new', 'allnew'],
-    'vf8'        => ['vf-8', 'vf8'],
-    'vf2'        => ['vf-2', 'vf2'],
-    'vfwild'     => ['vf-wild', 'vfwild', 'wild'],
-    'ecvan'      => ['ec-van', 'ecvan'],
-    'minio'      => ['minio'],
-    'herio'      => ['herio'],
-    'nerio'      => ['nerio'],
-    'limo'       => ['limo'],
-];
-
-foreach ($routes as $key => $keywords) {
-    $tpl_file = $theme_dir . 'single-' . $key . '.php';
-    if (file_exists($tpl_file)) {
-        foreach ($keywords as $kw) {
-            if (strpos($slug, $kw) !== false || strpos($car_name, $kw) !== false) {
-                include $tpl_file;
-                return;
-            }
-        }
-    }
-}
-
-// Fallback to master default template
-if (file_exists($theme_dir . 'single-default-car.php')) {
-    include $theme_dir . 'single-default-car.php';
+$vehicle_post = get_queried_object();
+if (!$vehicle_post instanceof WP_Post || !in_array($vehicle_post->post_type, ['product', 'car_model'], true)) {
     return;
 }
+
+$vehicle_id = (int) $vehicle_post->ID;
+$published = $vehicle_post->post_status === 'publish';
+$editable_preview = is_preview() && current_user_can('edit_post', $vehicle_id);
+$readable_private = $vehicle_post->post_status === 'private' && current_user_can('read_post', $vehicle_id);
+if (!$published && !$editable_preview && !$readable_private) {
+    status_header(404);
+    nocache_headers();
+    $not_found = get_404_template();
+    if ($not_found) {
+        require $not_found;
+    }
+    return;
+}
+
+if (post_password_required($vehicle_post)) {
+    get_header();
+    echo get_the_password_form($vehicle_post);
+    get_footer();
+    return;
+}
+
+$catalogue = vf_get_all_car_catalogue();
+if (!vf_is_catalogue_post($vehicle_post, $catalogue)) {
+    if ($vehicle_post->post_type === 'product') {
+        require __DIR__ . '/single-product.php';
+    }
+    return;
+}
+
+$public_request = $published && $vehicle_post->post_password === '' && !is_preview();
+$vehicle = $public_request
+    ? VF_Vehicle_Repository::get_car($vehicle_id)
+    : vf_get_car_data($vehicle_id);
+
+$slug = $vehicle_post->post_name;
+$canonical_key = $catalogue[$slug]['legacy_key'] ?? '';
+$model_key = $canonical_key;
+if ($model_key === '' && in_array($slug, array_column($catalogue, 'legacy_key'), true)) {
+    $model_key = $slug;
+}
+
+$can_trade = $public_request && is_array($vehicle) && ($vehicle['status'] ?? '') !== 'BLOCKED';
+$has_context_renderer = $canonical_key !== '' || in_array($model_key, ['vf2', 'vf3', 'vf5', 'vf6', 'vf7'], true);
+$directory = __DIR__ . '/template-parts/product/';
+$dedicated = $directory . 'single-' . $model_key . '.php';
+$template_key = $can_trade && $has_context_renderer && is_file($dedicated) ? $model_key : 'default-car';
+
+// The context identifies this request. Repository data stays on the server.
+$vf_product_context = [
+    'post_id' => $vehicle_id,
+    'slug' => $slug,
+    'model_key' => $model_key,
+    'template_key' => $template_key,
+    'name' => get_the_title($vehicle_id),
+    'can_trade' => $can_trade,
+];
+require $directory . 'single-' . $vf_product_context['template_key'] . '.php';

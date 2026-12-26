@@ -20,6 +20,22 @@ if (!did_action('get_header')) {
 }
 
 $uploads_url = content_url('/uploads/official_cars/vf2');
+$vf_product_id = (int) ($vf_product_context['post_id'] ?? 0);
+$vf2_specs = vf_get_car_data($vf_product_id)['specs_summary'] ?? [];
+$vf2_range = $vf2_specs['range'] ?? '—';
+$vf_dyn_cfg = function_exists('vfvp_build_dynamic_product_config')
+    ? vfvp_build_dynamic_product_config($vf_product_id, [
+        'main_price_id'      => 'vf2DynamicPrice',
+        'subnav_price_id'    => 'subnav-price-display',
+        'battery_thue_label' => 'Thuê Pin Hàng Tháng',
+        'model_param'        => 'vf2',
+    ])
+    : ['variants' => [], 'has_battery_purchase' => false, 'default_variant_id' => '', 'default_battery' => 'thue', 'initial_price' => 'Liên hệ nhận báo giá', 'main_price_id' => 'vf2DynamicPrice', 'subnav_price_id' => 'subnav-price-display', 'model_param' => 'vf2'];
+$vf_tpl_ctx        = $vf_dyn_cfg;
+$start_price       = $vf_dyn_cfg['initial_price'];
+$vf2_initial_price = $vf_dyn_cfg['initial_price'];
+$vf5_initial_price = $vf_dyn_cfg['initial_price'];
+$vf6_initial_price = $vf_dyn_cfg['initial_price'];
 ?>
 
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.css" />
@@ -154,7 +170,7 @@ $uploads_url = content_url('/uploads/official_cars/vf2');
 <!-- Sticky Subnav Bar -->
 <div class="vf-subnav" id="vf2StickySubnav">
   <div class="vf-subnav-inner">
-    <div class="vf-subnav-title">VinFast VF 2</div>
+    <div class="vf-subnav-title"><?php echo esc_html($vf_product_context['name'] ?? 'VinFast VF 2'); ?></div>
     <ul class="vf-subnav-links">
       <li><a href="#tong-quan" class="active">Tổng quan</a></li>
       <li><a href="#ngoai-that">Ngoại thất</a></li>
@@ -166,9 +182,9 @@ $uploads_url = content_url('/uploads/official_cars/vf2');
     <div class="vf-subnav-actions">
       <div class="vf-subnav-price-wrap">
         <span class="vf-subnav-price-label" style="font-size:11px; color:#64748B;">Giá niêm yết từ</span>
-        <span class="vf-subnav-price-val" id="subnav-price-display">188.000.000 VNĐ</span>
+        <span class="vf-subnav-price-val" id="subnav-price-display"><?php echo esc_html($vf2_initial_price); ?></span>
       </div>
-      <a href="<?php echo esc_url(home_url('/dat-coc-xe/?car=vf2')); ?>" class="vf-btn vf-btn-primary">ĐẶT CỌC NGAY</a>
+      <a href="<?php echo esc_url(home_url('/bao-gia-lan-banh/')); ?>" class="vf-btn vf-btn-primary" onclick="if(typeof vfOpenQuoteModal==='function'){vfOpenQuoteModal('VinFast VF 2');return false;}">NHẬN BÁO GIÁ</a>
     </div>
   </div>
 </div>
@@ -231,17 +247,7 @@ $uploads_url = content_url('/uploads/official_cars/vf2');
 
         <!-- Chọn Phiên Bản & Pin -->
         <div>
-          <div class="vf9-option-group-title">Chọn phiên bản trang bị:</div>
-          <div class="vf9-toggle-group" style="margin-bottom: 16px;">
-            <button class="vf9-toggle-btn active" onclick="setVF2Version('eco', this)">Phiên bản Eco</button>
-            <button class="vf9-toggle-btn" onclick="setVF2Version('plus', this)">Phiên bản Plus</button>
-          </div>
-
-          <div class="vf9-option-group-title">Hình thức sở hữu Pin:</div>
-          <div class="vf9-toggle-group">
-            <button class="vf9-toggle-btn active" onclick="setVF2Battery('thue', this)">Thuê Pin Hàng Tháng</button>
-            <button class="vf9-toggle-btn" onclick="setVF2Battery('mua', this)">Mua Đứt Pin</button>
-          </div>
+          <?php if (function_exists('vfvp_render_dynamic_variant_controls')) { vfvp_render_dynamic_variant_controls($vf_dyn_cfg); } ?>
         </div>
 
       </div>
@@ -250,12 +256,12 @@ $uploads_url = content_url('/uploads/official_cars/vf2');
       <div class="vf9-config-price-bar">
         <div>
           <div class="vf9-sec-label" style="margin: 0;">Giá niêm yết xe (Đã bao gồm VAT):</div>
-          <div class="vf9-price-amount" id="vf2DynamicPrice">188.000.000 VNĐ</div>
+          <div class="vf9-price-amount" id="vf2DynamicPrice"><?php echo esc_html($vf2_initial_price); ?></div>
           <div style="font-size: 12px; color: #64748B;">*Ưu đãi hỗ trợ chi phí chuyển đổi xe xăng sang xe điện VinFast chính hãng</div>
         </div>
         <div style="display: flex; gap: 12px;">
           <a href="<?php echo esc_url(home_url('/mua-xe-tra-gop/')); ?>" class="vf-btn vf-btn-outline">DỰ TOÁN CHI PHÍ</a>
-          <button type="button" class="vf-btn vf-btn-primary" onclick="goToDepositPage('vf2')">ĐẶT CỌC ONLINE</button>
+          <button type="button" class="vf-btn vf-btn-primary" onclick="if(typeof vfOpenQuoteModal==='function'){vfOpenQuoteModal('VinFast VF 2');}else{window.location.href='<?php echo esc_url(home_url('/bao-gia-lan-banh/')); ?>';}">NHẬN BÁO GIÁ</button>
         </div>
       </div>
 
@@ -315,7 +321,7 @@ $uploads_url = content_url('/uploads/official_cars/vf2');
     <div class="vf9-sec-head" data-aos="fade-up">
       <span class="vf9-sec-label">Nội thất & Tiện nghi</span>
       <h2 class="vf9-sec-title">Khoang Lái Đô Thị Tiện Nghi & Thông Minh</h2>
-      <p class="vf9-sec-desc">Tối ưu hóa không gian cabin cho 2-4 người ngồi cùng hệ thống hiển thị số hóa rõ ràng.</p>
+      <p class="vf9-sec-desc">Tối ưu hóa không gian cabin cùng hệ thống hiển thị số hóa rõ ràng.</p>
     </div>
 
     <!-- Interior Hero Photo -->
@@ -351,7 +357,7 @@ $uploads_url = content_url('/uploads/official_cars/vf2');
              class="vf9-card-img"
              onerror="this.src='<?php echo esc_url($uploads_url . '/cutout_vf2.png'); ?>'">
         <div class="vf9-card-body">
-          <h3 class="vf9-card-title">Ghế Ngồi Bọc Da Ergonomic 2+2</h3>
+          <h3 class="vf9-card-title">Ghế Ngồi Bọc Da Ergonomic</h3>
           <p class="vf9-card-desc">Thiết kế ghế ôm lưng êm ái cùng khả năng gập phẳng hàng ghế sau gia tăng diện tích chứa đồ.</p>
         </div>
       </div>
@@ -375,7 +381,7 @@ $uploads_url = content_url('/uploads/official_cars/vf2');
   <div class="container">
     <div class="vf9-sec-head" data-aos="fade-up">
       <span class="vf9-sec-label">Sức mạnh động cơ điện</span>
-      <h2 class="vf9-sec-title">Vận Hành Êm Ái — Tầm Bay 170 KM</h2>
+      <h2 class="vf9-sec-title">Vận Hành Êm Ái — <?php echo esc_html($vf2_range); ?></h2>
       <p class="vf9-sec-desc">Động cơ điện RWD cầu sau bứt tốc mượt mà, giúp di chuyển năng động với chi phí sạc điện cực rẻ.</p>
     </div>
 
@@ -386,7 +392,7 @@ $uploads_url = content_url('/uploads/official_cars/vf2');
         <div class="vf9-stat-lbl">Mã Lực (HP)</div>
       </div>
       <div class="vf9-stat-box">
-        <div class="vf9-stat-val">170</div>
+        <div class="vf9-stat-val"><?php echo esc_html(preg_replace('/ km\z/', '', $vf2_range)); ?></div>
         <div class="vf9-stat-lbl">Tầm Hoạt Động (KM)</div>
       </div>
       <div class="vf9-stat-box">
@@ -517,7 +523,7 @@ $uploads_url = content_url('/uploads/official_cars/vf2');
         <tr><td>Dài x Rộng x Cao (mm)</td><td>2.990 x 1.550 x 1.580</td></tr>
         <tr><td>Chiều dài cơ sở (mm)</td><td>1.950 mm</td></tr>
         <tr><td>Khoảng sáng gầm xe (mm)</td><td>160 mm</td></tr>
-        <tr><td>Số chỗ ngồi</td><td>2 chỗ + 2 ghế sau</td></tr>
+        <tr><td>Số chỗ ngồi</td><td><?php echo esc_html($vf2_specs['seats'] ?? '—'); ?></td></tr>
         <tr><td>Động cơ điện</td><td>1 Motor (RWD Cầu sau)</td></tr>
         <tr><td>Công suất tối đa</td><td>30 mã lực</td></tr>
         <tr><td>Mô-men xoắn cực đại</td><td>85 Nm</td></tr>
@@ -525,7 +531,7 @@ $uploads_url = content_url('/uploads/official_cars/vf2');
 
       <table class="vf9-specs-table" id="vf2SpecTabPinSac" style="display: none;">
         <tr><td>Dung lượng pin khả dụng</td><td>15.0 kWh</td></tr>
-        <tr><td>Quãng đường di chuyển (NEDC)</td><td>170 km / 1 lần sạc đầy</td></tr>
+        <tr><td>Quãng đường di chuyển</td><td><?php echo esc_html($vf2_range); ?></td></tr>
         <tr><td>Thời gian sạc nhanh (10-70%)</td><td>~ 40 phút (Trạm sạc DC)</td></tr>
         <tr><td>Bộ sạc di động theo xe</td><td>Portable AC 2.2 kW / 220V</td></tr>
         <tr><td>Mạng lưới trạm sạc</td><td>V-GREEN phủ rộng 63 tỉnh thành Việt Nam</td></tr>
@@ -541,33 +547,7 @@ $uploads_url = content_url('/uploads/official_cars/vf2');
 <script>
   AOS.init({ duration: 800, once: true });
 
-  const vf2Prices = {
-    eco:  { thue: '188.000.000 VNĐ', mua: '250.000.000 VNĐ' },
-    plus: { thue: '210.000.000 VNĐ', mua: '270.000.000 VNĐ' }
-  };
-
-  let currentVF2Version = 'eco';
-  let currentVF2Battery = 'thue';
-
-  function updateVF2Price() {
-    const priceText = vf2Prices[currentVF2Version][currentVF2Battery];
-    document.getElementById('vf2DynamicPrice').textContent = priceText;
-    document.getElementById('subnav-price-display').textContent = priceText;
-  }
-
-  function setVF2Version(ver, btn) {
-    currentVF2Version = ver;
-    btn.parentNode.querySelectorAll('.vf9-toggle-btn').forEach(b => b.classList.remove('active'));
-    btn.classList.add('active');
-    updateVF2Price();
-  }
-
-  function setVF2Battery(bat, btn) {
-    currentVF2Battery = bat;
-    btn.parentNode.querySelectorAll('.vf9-toggle-btn').forEach(b => b.classList.remove('active'));
-    btn.classList.add('active');
-    updateVF2Price();
-  }
+  // Giá & phiên bản được điều khiển động bởi vfvp_render_dynamic_variant_controls()
 
   // Đổi màu xe VF 2 Real-time Cutouts
   document.querySelectorAll('.vf9-color-dot').forEach(dot => {
@@ -589,29 +569,6 @@ $uploads_url = content_url('/uploads/official_cars/vf2');
     });
   });
 
-  // Sticky Subnav Scroll
-  window.addEventListener('scroll', function() {
-    const subnav = document.getElementById('vf2StickySubnav');
-    if (window.scrollY > 100) {
-      subnav.classList.add('active');
-      document.body.classList.add('vf-hide-main-header');
-      var _hdr = document.getElementById('header');
-      var _hdrW = document.querySelector('.header-wrapper');
-      var _hdrM = document.querySelector('.header-main');
-      if (_hdr) _hdr.style.setProperty('display', 'none', 'important');
-      if (_hdrW) _hdrW.style.setProperty('display', 'none', 'important');
-      if (_hdrM) _hdrM.style.setProperty('display', 'none', 'important');
-    } else {
-      subnav.classList.remove('active');
-      document.body.classList.remove('vf-hide-main-header');
-      var _hdr = document.getElementById('header');
-      var _hdrW = document.querySelector('.header-wrapper');
-      var _hdrM = document.querySelector('.header-main');
-      if (_hdr) _hdr.style.removeProperty('display');
-      if (_hdrW) _hdrW.style.removeProperty('display');
-      if (_hdrM) _hdrM.style.removeProperty('display');
-    }
-  });
 
   // Tabs Thông số VF 2
   function switchVF2SpecTab(tabKey, btn) {
@@ -768,7 +725,7 @@ $uploads_url = content_url('/uploads/official_cars/vf2');
 
             <div class="vf-result-cta">
               <a href="/dat-lich-lai-thu/" class="btn-laithu">🚗 Đặt Lịch Lái Thử</a>
-              <a href="/du-toan-tra-gop/" class="btn-dutoan">📊 Dự Toán Trả Góp</a>
+              <a href="/du-toan-chi-phi/" class="btn-dutoan">📊 Dự Toán Trả Góp</a>
             </div>
           </div>
         </div>
@@ -834,7 +791,8 @@ $uploads_url = content_url('/uploads/official_cars/vf2');
     if (colorEl) {
       color = colorEl.textContent.replace(/^[^:]*:\s*/, '').trim();
     }
-    var url = '<?php echo esc_url(home_url('/dat-coc-xe/')); ?>?car=' + encodeURIComponent(slug);
+    if (typeof vfOpenQuoteModal === 'function') { vfOpenQuoteModal('VinFast VF 2'); return; }
+    var url = '<?php echo esc_url(home_url('/bao-gia-lan-banh/')); ?>?car=' + encodeURIComponent(slug);
     if (color) url += '&color=' + encodeURIComponent(color);
     window.location.href = url;
   }

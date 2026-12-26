@@ -19,6 +19,20 @@ if (!did_action('get_header')) {
 }
 
 $uploads_url = content_url('/uploads/official_cars/minio');
+$vf_product_id = (int) ($vf_product_context['post_id'] ?? get_the_ID());
+$vf_dyn_cfg = function_exists('vfvp_build_dynamic_product_config')
+    ? vfvp_build_dynamic_product_config($vf_product_id, [
+        'main_price_id'      => 'minioDynamicPrice',
+        'subnav_price_id'    => 'subnav-price-display-minio',
+        'battery_thue_label' => 'Thuê Pin Ưu Đãi Dịch Vụ',
+        'model_param'        => 'minio',
+    ])
+    : ['variants' => [], 'has_battery_purchase' => false, 'default_variant_id' => '', 'default_battery' => 'thue', 'initial_price' => 'Liên hệ nhận báo giá', 'main_price_id' => 'minioDynamicPrice', 'subnav_price_id' => 'subnav-price-display-minio', 'model_param' => 'minio'];
+$vf_tpl_ctx        = $vf_dyn_cfg;
+$start_price       = $vf_dyn_cfg['initial_price'];
+$vf2_initial_price = $vf_dyn_cfg['initial_price'];
+$vf5_initial_price = $vf_dyn_cfg['initial_price'];
+$vf6_initial_price = $vf_dyn_cfg['initial_price'];
 ?>
 
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.css" />
@@ -780,7 +794,7 @@ $uploads_url = content_url('/uploads/official_cars/minio');
 <!-- Sticky Subnav Bar -->
 <div class="vf-subnav" id="minioStickySubnav">
   <div class="vf-subnav-inner">
-    <div class="vf-subnav-title">VinFast Minio Green</div>
+    <div class="vf-subnav-title"><?php echo esc_html($vf_product_context['name'] ?? 'VinFast Minio Green'); ?></div>
     <ul class="vf-subnav-links">
       <li><a href="#tong-quan" class="active">Tổng quan</a></li>
       <li><a href="#tinh-nang">Tính năng dịch vụ</a></li>
@@ -791,9 +805,9 @@ $uploads_url = content_url('/uploads/official_cars/minio');
     <div class="vf-subnav-actions">
       <div class="vf-subnav-price-wrap">
         <span class="vf-subnav-price-label" style="font-size:11px; color:#64748B;">Giá niêm yết từ</span>
-        <span class="vf-subnav-price-val" id="subnav-price-display-minio">239.000.000 VNĐ</span>
+        <span class="vf-subnav-price-val" id="subnav-price-display-minio"><?php echo esc_html($vf_tpl_ctx['initial_price']); ?></span>
       </div>
-      <a href="<?php echo esc_url(home_url('/dat-coc-xe/?car=minio')); ?>" class="vf-btn vf-btn-primary">ĐẶT CỌC NGAY</a>
+      <a href="<?php echo esc_url(home_url('/bao-gia-lan-banh/')); ?>" class="vf-btn vf-btn-primary" onclick="if(typeof vfOpenQuoteModal==='function'){vfOpenQuoteModal('VinFast Minio Green');return false;}">NHẬN BÁO GIÁ</a>
     </div>
   </div>
 </div>
@@ -810,7 +824,7 @@ $uploads_url = content_url('/uploads/official_cars/minio');
       lại hiệu quả kinh doanh dịch vụ chạy xe công nghệ với chi phí vận hành siêu thấp.</p>
     <div style="display: flex; gap: 16px;">
       <a href="#configurator" class="vf-btn vf-btn-primary">TÙY CHỈNH CẤU HÌNH XE</a>
-      <a href="<?php echo esc_url(home_url('/du-toan-tra-gop/')); ?>" class="vf-btn vf-btn-outline"
+      <a href="<?php echo esc_url(home_url('/du-toan-chi-phi/')); ?>" class="vf-btn vf-btn-outline"
         style="color:#fff; border-color:#fff;">DỰ TOÁN TRẢ GÓP</a>
     </div>
   </div>
@@ -857,18 +871,7 @@ $uploads_url = content_url('/uploads/official_cars/minio');
 
         <!-- Chọn Phiên Bản & Pin -->
         <div>
-          <div class="vf9-option-group-title">Phiên bản trang bị:</div>
-          <div class="vf9-toggle-group" style="margin-bottom: 16px;">
-            <button class="vf9-toggle-btn active" onclick="setMinioVersion('taxi', this)">Minio Green Chạy Dịch
-              Vụ</button>
-          </div>
-
-          <div class="vf9-option-group-title">Hình thức sở hữu Pin:</div>
-          <div class="vf9-toggle-group">
-            <button class="vf9-toggle-btn active" onclick="setMinioBattery('thue', this)">Thuê Pin Ưu Đãi Dịch
-              Vụ</button>
-            <button class="vf9-toggle-btn" onclick="setMinioBattery('mua', this)">Mua Đứt Pin</button>
-          </div>
+          <?php if (function_exists('vfvp_render_dynamic_variant_controls')) { vfvp_render_dynamic_variant_controls($vf_dyn_cfg); } ?>
         </div>
 
       </div>
@@ -877,11 +880,11 @@ $uploads_url = content_url('/uploads/official_cars/minio');
       <div class="vf9-config-price-bar">
         <div>
           <div class="vf9-sec-label" style="margin: 0;">Giá niêm yết xe (Đã bao gồm VAT):</div>
-          <div class="vf9-price-amount" id="minioDynamicPrice">239.000.000 VNĐ</div>
+          <div class="vf9-price-amount" id="minioDynamicPrice"><?php echo esc_html($vf_tpl_ctx['initial_price']); ?></div>
           <div style="font-size: 12px; color: #64748B;">*Hỗ trợ thủ tục đăng ký xe biển vàng dịch vụ giao xe nhanh</div>
         </div>
         <div style="display: flex; gap: 12px;">
-          <a href="<?php echo esc_url(home_url('/du-toan-tra-gop/')); ?>" class="vf-btn vf-btn-outline">DỰ TOÁN CHI
+          <a href="<?php echo esc_url(home_url('/du-toan-chi-phi/')); ?>" class="vf-btn vf-btn-outline">DỰ TOÁN CHI
             PHÍ</a>
           <button class="vf-btn vf-btn-primary" onclick="alert('Đã gửi yêu cầu tư vấn xe Minio Green!')">ĐẶT MUA XE DỊCH
             VỤ</button>
@@ -1061,7 +1064,7 @@ $uploads_url = content_url('/uploads/official_cars/minio');
 
             <div class="vf-result-cta">
               <a href="/dat-lich-lai-thu/" class="btn-laithu">🚗 Đặt Lịch Lái Thử</a>
-              <a href="/du-toan-tra-gop/" class="btn-dutoan">📊 Dự Toán Trả Góp</a>
+              <a href="/du-toan-chi-phi/" class="btn-dutoan">📊 Dự Toán Trả Góp</a>
             </div>
           </div>
         </div>
@@ -1121,32 +1124,7 @@ $uploads_url = content_url('/uploads/official_cars/minio');
 <script>
   AOS.init({ duration: 800, once: true });
 
-  const minioPrices = {
-    taxi: { thue: '239.000.000 VNĐ', mua: '321.000.000 VNĐ' }
-  };
-
-  let currentMinioVersion = 'taxi';
-  let currentMinioBattery = 'thue';
-
-  function updateMinioPrice() {
-    const priceText = minioPrices[currentMinioVersion][currentMinioBattery];
-    document.getElementById('minioDynamicPrice').textContent = priceText;
-    document.getElementById('subnav-price-display-minio').textContent = priceText;
-  }
-
-  function setMinioVersion(ver, btn) {
-    currentMinioVersion = ver;
-    btn.parentNode.querySelectorAll('.vf9-toggle-btn').forEach(b => b.classList.remove('active'));
-    btn.classList.add('active');
-    updateMinioPrice();
-  }
-
-  function setMinioBattery(bat, btn) {
-    currentMinioBattery = bat;
-    btn.parentNode.querySelectorAll('.vf9-toggle-btn').forEach(b => b.classList.remove('active'));
-    btn.classList.add('active');
-    updateMinioPrice();
-  }
+  // Giá & phiên bản được điều khiển động bởi vfvp_render_dynamic_variant_controls()
 
   document.querySelectorAll('.vf9-color-dot').forEach(dot => {
     dot.addEventListener('click', function () {
@@ -1167,28 +1145,6 @@ $uploads_url = content_url('/uploads/official_cars/minio');
     });
   });
 
-  window.addEventListener('scroll', function () {
-    const subnav = document.getElementById('minioStickySubnav');
-    if (window.scrollY > 100) {
-      subnav.classList.add('active');
-      document.body.classList.add('vf-hide-main-header');
-      var _hdr = document.getElementById('header');
-      var _hdrW = document.querySelector('.header-wrapper');
-      var _hdrM = document.querySelector('.header-main');
-      if (_hdr) _hdr.style.setProperty('display', 'none', 'important');
-      if (_hdrW) _hdrW.style.setProperty('display', 'none', 'important');
-      if (_hdrM) _hdrM.style.setProperty('display', 'none', 'important');
-    } else {
-      subnav.classList.remove('active');
-      document.body.classList.remove('vf-hide-main-header');
-      var _hdr = document.getElementById('header');
-      var _hdrW = document.querySelector('.header-wrapper');
-      var _hdrM = document.querySelector('.header-main');
-      if (_hdr) _hdr.style.removeProperty('display');
-      if (_hdrW) _hdrW.style.removeProperty('display');
-      if (_hdrM) _hdrM.style.removeProperty('display');
-    }
-  });
 
   (function () {
     var MINIO_KWH_PER_100KM = 14;
@@ -1239,7 +1195,8 @@ $uploads_url = content_url('/uploads/official_cars/minio');
     if (colorEl) {
       color = colorEl.textContent.replace(/^[^:]*:\s*/, '').trim();
     }
-    var url = '<?php echo esc_url(home_url('/dat-coc-xe/')); ?>?car=' + encodeURIComponent(slug);
+    if (typeof vfOpenQuoteModal === 'function') { vfOpenQuoteModal('VinFast Minio Green'); return; }
+    var url = '<?php echo esc_url(home_url('/bao-gia-lan-banh/')); ?>?car=' + encodeURIComponent(slug);
     if (color) url += '&color=' + encodeURIComponent(color);
     window.location.href = url;
   }

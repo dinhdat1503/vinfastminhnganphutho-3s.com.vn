@@ -211,6 +211,9 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function closeDrawer() {
+    if (!mobileDrawer?.classList.contains('active') || !drawerOverlay) {
+      return;
+    }
     mobileDrawer.classList.remove('active');
     drawerOverlay.classList.remove('active');
     document.body.style.overflow = '';
@@ -242,55 +245,14 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  // 3. Promotional Popup (Tự đóng & lưu phiên)
-  const promoPopup = document.getElementById('promoPopup');
-  const closePopupBtn = document.getElementById('closePopupBtn');
-  const dismissPopupBtn = document.getElementById('dismissPopupBtn');
-
-  function showPopup() {
-    if (!sessionStorage.getItem('vf_promo_closed')) {
-      promoPopup.classList.add('active');
-    }
-  }
-
-  function hidePopup() {
-    promoPopup.classList.remove('active');
-    sessionStorage.setItem('vf_promo_closed', 'true');
-  }
-
-  // Tự động hiển thị sau 3 giây nếu chưa đóng
-  setTimeout(showPopup, 3000);
-
-  // Tự động đóng sau 15 giây nếu không tương tác
-  const autoCloseTimer = setTimeout(() => {
-    if (promoPopup && promoPopup.classList.contains('active')) {
-      hidePopup();
-    }
-  }, 15000);
-
-  if (closePopupBtn) {
-    closePopupBtn.addEventListener('click', () => {
-      clearTimeout(autoCloseTimer);
-      hidePopup();
-    });
-  }
-
-  if (dismissPopupBtn) {
-    dismissPopupBtn.addEventListener('click', () => {
-      clearTimeout(autoCloseTimer);
-      hidePopup();
-    });
-  }
-
-  // 4. Keyboard Navigation (ESC to close drawers/modals)
+  // 3. Keyboard Navigation (ESC to close the drawer)
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
       closeDrawer();
-      hidePopup();
     }
   });
 
-  // 5. Demo CTA Toast Alerts
+  // 4. Demo CTA Toast Alerts
   const demoButtons = document.querySelectorAll('[data-demo-action]');
   demoButtons.forEach(btn => {
     btn.addEventListener('click', (e) => {

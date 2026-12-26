@@ -4,6 +4,14 @@
  * Đáp ứng đầy đủ quy chuẩn thương hiệu VinFast & Thiết kế Concept A Showroom
  */
 defined('ABSPATH') || exit;
+$dealer_profile = function_exists('vfvp_get_dealer_profile') ? vfvp_get_dealer_profile() : require __DIR__ . '/inc/dealer-profile.php';
+$dealer_email = trim((string) ($dealer_profile['contact_email'] ?? ''));
+if ($dealer_email === '') {
+    $fallback_profile = require __DIR__ . '/inc/dealer-profile.php';
+    $dealer_email = (string) ($fallback_profile['contact_email'] ?? 'kinhdoanh@vinfastminhnganphutho-3s.com.vn');
+}
+$hotline_digits = preg_replace('/[^0-9]/', '', $dealer_profile['phone']);
+$hotline_link = 'tel:' . $hotline_digits;
 ?>
 
 </main><!-- #main -->
@@ -19,10 +27,7 @@ defined('ABSPATH') || exit;
         <div class="footer-col">
           <div class="brand-text" style="margin-bottom:18px;">
             <div style="display:flex; align-items:center; gap:10px; margin-bottom:8px;">
-              <svg viewBox="0 0 40 40" fill="none" width="32" height="32">
-                <path d="M20 4L4 12V28L20 36L36 28V12L20 4Z" stroke="#3B82F6" stroke-width="2.5" fill="rgba(59,130,246,0.1)"/>
-                <path d="M12 16L20 28L28 16L20 21L12 16Z" fill="#3B82F6"/>
-              </svg>
+              <?php get_template_part('template-parts/dealer-mark'); ?>
               <span class="brand-title" style="font-size:18px; font-weight:800; color:#fff; letter-spacing:0.04em;">VINFAST MINH NGÂN</span>
             </div>
             <span class="brand-subtitle" style="color:#94A3B8; font-size:11px; letter-spacing:0.06em; font-weight:600;">ĐẠI LÝ ỦY QUYỀN CHÍNH THỨC 3S TẠI PHÚ THỌ</span>
@@ -33,15 +38,15 @@ defined('ABSPATH') || exit;
           <ul style="list-style:none; padding:0; margin:0; display:flex; flex-direction:column; gap:8px; font-size:13px;">
             <li style="display:flex; gap:8px;">
               <span>📍</span>
-              <span><strong>Địa chỉ:</strong> Đường Nguyễn Tất Thành, Phường Thanh Miếu, TP. Việt Trì, Tỉnh Phú Thọ</span>
+              <span><strong>Địa chỉ:</strong> <?php echo esc_html($dealer_profile['address']); ?></span>
             </li>
             <li style="display:flex; gap:8px;">
               <span>📞</span>
-              <span><strong>Hotline:</strong> <a href="tel:0981335522" style="color:#60A5FA; font-weight:700;">0981 33 55 22</a></span>
+              <span><strong>Hotline:</strong> <a href="tel:<?php echo esc_attr(str_replace(' ', '', $dealer_profile['phone'])); ?>" style="color:#60A5FA; font-weight:700;"><?php echo esc_html($dealer_profile['phone']); ?></a></span>
             </li>
             <li style="display:flex; gap:8px;">
               <span>✉️</span>
-              <span><strong>Email:</strong> <a href="mailto:kinhdoanh@vinfastminhnganphutho-3s.com.vn" style="color:#CBD5E1;">kinhdoanh@vinfastminhnganphutho-3s.com.vn</a></span>
+              <span><strong>Email:</strong> <a href="mailto:<?php echo esc_attr($dealer_email); ?>" style="color:#CBD5E1;"><?php echo esc_html($dealer_email); ?></a></span>
             </li>
             <li style="display:flex; gap:8px;">
               <span>⏰</span>
@@ -54,12 +59,16 @@ defined('ABSPATH') || exit;
         <div class="footer-col">
           <h4 style="color:#fff; font-size:15px; font-weight:700; margin-bottom:16px;">DÒNG XE CÁ NHÂN</h4>
           <ul style="list-style:none; padding:0; margin:0; display:flex; flex-direction:column; gap:10px; font-size:14px;">
-            <li><a href="<?php echo esc_url(home_url('/product/vinfast-vf-3/')); ?>" style="color:#94A3B8; text-decoration:none;">VinFast VF 3 — Mini SUV</a></li>
-            <li><a href="<?php echo esc_url(home_url('/product/vinfast-vf-5/')); ?>" style="color:#94A3B8; text-decoration:none;">VinFast VF 5 Plus — A-SUV</a></li>
-            <li><a href="<?php echo esc_url(home_url('/product/vinfast-vf-6/')); ?>" style="color:#94A3B8; text-decoration:none;">VinFast VF 6 — B-SUV</a></li>
-            <li><a href="<?php echo esc_url(home_url('/product/vinfast-vf-7/')); ?>" style="color:#94A3B8; text-decoration:none;">VinFast VF 7 — C-SUV Thể Thao</a></li>
-            <li><a href="<?php echo esc_url(home_url('/product/vinfast-vf-8/')); ?>" style="color:#94A3B8; text-decoration:none;">VinFast VF 8 — D-SUV Sang Trọng</a></li>
-            <li><a href="<?php echo esc_url(home_url('/product/vinfast-vf-9/')); ?>" style="color:#94A3B8; text-decoration:none;">VinFast VF 9 — E-SUV Flagship</a></li>
+            <?php
+            $vf_footer_cars = function_exists('vfvp_get_menu_vehicle_groups') ? vfvp_get_menu_vehicle_groups() : ['personal' => []];
+            foreach ($vf_footer_cars['personal'] as $vf_fcar) :
+                $label = $vf_fcar['name'];
+                if ($vf_fcar['segment'] !== '') {
+                    $label .= ' — ' . $vf_fcar['segment'];
+                }
+            ?>
+              <li><a href="<?php echo esc_url($vf_fcar['url']); ?>" style="color:#94A3B8; text-decoration:none;"><?php echo esc_html($label); ?></a></li>
+            <?php endforeach; ?>
           </ul>
         </div>
 
@@ -68,11 +77,13 @@ defined('ABSPATH') || exit;
           <h4 style="color:#fff; font-size:15px; font-weight:700; margin-bottom:16px;">DỊCH VỤ & TÀI CHÍNH</h4>
           <ul style="list-style:none; padding:0; margin:0; display:flex; flex-direction:column; gap:10px; font-size:14px;">
             <li><a href="<?php echo esc_url(home_url('/du-toan-chi-phi/')); ?>" style="color:#94A3B8; text-decoration:none;">Dự toán chi phí lăn bánh</a></li>
-            <li><a href="<?php echo esc_url(home_url('/du-toan-tra-gop/')); ?>" style="color:#94A3B8; text-decoration:none;">Tính kế hoạch vay trả góp</a></li>
+            <li><a href="<?php echo esc_url(home_url('/du-toan-chi-phi/#tra-gop')); ?>" style="color:#94A3B8; text-decoration:none;">Tính kế hoạch vay trả góp</a></li>
             <li><a href="<?php echo esc_url(home_url('/dang-ky-lai-thu/')); ?>" style="color:#94A3B8; text-decoration:none;">Đăng ký lái thử tận nhà</a></li>
             <li><a href="<?php echo esc_url(home_url('/dat-lich-dich-vu/')); ?>" style="color:#94A3B8; text-decoration:none;">Đặt hẹn bảo dưỡng 4 bước</a></li>
-            <li><a href="<?php echo esc_url(home_url('/chinh-sach-bao-hanh/')); ?>" style="color:#94A3B8; text-decoration:none;">Chính sách bảo hành 10 năm</a></li>
+            <li><a href="<?php echo esc_url(home_url('/dat-lich-dich-vu/')); ?>" style="color:#94A3B8; text-decoration:none;">Chính sách bảo hành 10 năm</a></li>
+            <?php /* HIDDEN FOR MINH NGAN SCOPE: Pin va tram sac
             <li><a href="<?php echo esc_url(home_url('/pin-va-tram-sac/')); ?>" style="color:#94A3B8; text-decoration:none;">Mạng lưới trạm sạc V-GREEN</a></li>
+            */ ?>
           </ul>
         </div>
 
@@ -135,19 +146,30 @@ defined('ABSPATH') || exit;
 </footer>
 
 <!-- ========================================================================
-     STICKY QUICK ACTION BAR (MOBILE < 768px — ĐÚNG 3 NÚT CHUẨN ĐẶC TẢ)
+     STICKY QUICK ACTION BAR (MOBILE < 850px — ĐÚNG 4 NÚT CHUẨN ĐẶC TẢ)
      ======================================================================== -->
 <aside class="sticky-mobile-bar" aria-label="Thanh thao tác nhanh di động">
   <div class="mobile-bar-inner">
     <!-- Nút 1: Gọi ngay -->
-    <a href="tel:0981335522" class="bar-btn" aria-label="Gọi điện thoại trực tiếp">
+    <a href="<?php echo esc_url($hotline_link); ?>" class="bar-btn" aria-label="Gọi điện thoại trực tiếp">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20">
         <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>
       </svg>
       <span>Gọi ngay</span>
     </a>
 
-    <!-- Nút 2: Dự toán -->
+    <!-- Nút 2: Báo giá -->
+    <a href="<?php echo esc_url(home_url('/bao-gia-lan-banh/')); ?>" class="bar-btn" aria-label="Nhận báo giá lăn bánh">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20">
+        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+        <polyline points="14 2 14 8 20 8"/>
+        <line x1="8" y1="13" x2="16" y2="13"/>
+        <line x1="8" y1="17" x2="13" y2="17"/>
+      </svg>
+      <span>Báo giá</span>
+    </a>
+
+    <!-- Nút 3: Dự toán -->
     <a href="<?php echo esc_url(home_url('/du-toan-chi-phi/')); ?>" class="bar-btn" aria-label="Tính dự toán chi phí">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20">
         <rect x="4" y="2" width="16" height="20" rx="2"/>
@@ -158,29 +180,29 @@ defined('ABSPATH') || exit;
       <span>Dự toán</span>
     </a>
 
-    <!-- Nút 3: Lái thử (Nổi bật nhất màu #2563EB) -->
+    <!-- Nút 4: Lái thử (Nổi bật nhất màu #2563EB) -->
     <a href="<?php echo esc_url(home_url('/dang-ky-lai-thu/')); ?>" class="bar-btn bar-btn-primary" aria-label="Đăng ký lái thử xe">
       <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
         <path d="M18.92 6.01C18.72 5.42 18.16 5 17.5 5h-11c-.66 0-1.21.42-1.42 1.01L3 12v8c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-1h12v1c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-8l-2.08-5.99zM6.85 7h10.29l1.08 3.11H5.77L6.85 7zM19 17H5v-4.66l.12-.34h13.77l.11.34V17z"/>
         <circle cx="7.5" cy="14.5" r="1.5"/>
         <circle cx="16.5" cy="14.5" r="1.5"/>
       </svg>
-      <span>LÁI THỬ</span>
+      <span>Lái thử</span>
     </a>
   </div>
 </aside>
 
 <!-- ========================================================================
-     FLOATING HOTLINE & ZALO BUTTONS (DESKTOP & TABLET)
+     FLOATING HOTLINE & ZALO BUTTONS
      ======================================================================== -->
 <aside class="floating-hotline-zalo" aria-label="Nút liên hệ nhanh">
-  <a href="https://zalo.me/0981335522" target="_blank" rel="noopener noreferrer" class="float-circle-btn float-zalo" aria-label="Chat Zalo tư vấn 0981 33 55 22" title="Chat Zalo: 0981 33 55 22">
-    <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
-      <path d="M12 2C6.48 2 2 6.48 2 12c0 1.82.49 3.53 1.34 5L2 22l5.14-1.31C8.55 21.52 10.23 22 12 22c5.52 0 10-4.48 10-10S17.52 2 12 2z"/>
-    </svg>
+  <a href="<?php echo esc_url('https://zalo.me/' . $hotline_digits); ?>" target="_blank" rel="noopener noreferrer" class="float-circle-btn float-zalo"
+    aria-label="<?php echo esc_attr('Chat Zalo với đại lý ' . $dealer_profile['phone']); ?>">
+    <span aria-hidden="true">Zalo</span>
   </a>
-  <a href="tel:0981335522" class="float-circle-btn float-phone" aria-label="Gọi ngay Hotline 0981 33 55 22" title="Hotline 24/7: 0981 33 55 22">
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+  <a href="<?php echo esc_url($hotline_link); ?>" class="float-circle-btn float-phone"
+    aria-label="<?php echo esc_attr('Gọi Hotline ' . $dealer_profile['phone']); ?>">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
       <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>
     </svg>
   </a>

@@ -19,6 +19,20 @@ if (!did_action('get_header')) {
 }
 
 $uploads_url = content_url('/uploads/official_cars/vf8');
+$vf_product_id = (int) ($vf_product_context['post_id'] ?? get_the_ID());
+$vf_dyn_cfg = function_exists('vfvp_build_dynamic_product_config')
+    ? vfvp_build_dynamic_product_config($vf_product_id, [
+        'main_price_id'      => 'vf8DynamicPrice',
+        'subnav_price_id'    => 'subnav-price-display-vf8',
+        'battery_thue_label' => 'Thuê Pin Hàng Tháng',
+        'model_param'        => 'vf8',
+    ])
+    : ['variants' => [], 'has_battery_purchase' => false, 'default_variant_id' => '', 'default_battery' => 'thue', 'initial_price' => 'Liên hệ nhận báo giá', 'main_price_id' => 'vf8DynamicPrice', 'subnav_price_id' => 'subnav-price-display-vf8', 'model_param' => 'vf8'];
+$vf_tpl_ctx        = $vf_dyn_cfg;
+$start_price       = $vf_dyn_cfg['initial_price'];
+$vf2_initial_price = $vf_dyn_cfg['initial_price'];
+$vf5_initial_price = $vf_dyn_cfg['initial_price'];
+$vf6_initial_price = $vf_dyn_cfg['initial_price'];
 ?>
 
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.css" />
@@ -950,7 +964,7 @@ $uploads_url = content_url('/uploads/official_cars/vf8');
 <!-- Sticky Subnav Bar -->
 <div class="vf-subnav" id="vf8StickySubnav">
   <div class="vf-subnav-inner">
-    <div class="vf-subnav-title">VinFast VF 8</div>
+    <div class="vf-subnav-title"><?php echo esc_html($vf_product_context['name'] ?? 'VinFast VF 8'); ?></div>
     <ul class="vf-subnav-links">
       <li><a href="#tong-quan" class="active">Tổng quan</a></li>
       <li><a href="#ngoai-that">Ngoại thất</a></li>
@@ -963,9 +977,9 @@ $uploads_url = content_url('/uploads/official_cars/vf8');
     <div class="vf-subnav-actions">
       <div class="vf-subnav-price-wrap">
         <span class="vf-subnav-price-label" style="font-size:11px; color:#64748B;">Giá niêm yết từ</span>
-        <span class="vf-subnav-price-val" id="subnav-price-display-vf8">898.000.000 VNĐ</span>
+        <span class="vf-subnav-price-val" id="subnav-price-display-vf8"><?php echo esc_html($vf_tpl_ctx['initial_price']); ?></span>
       </div>
-      <a href="<?php echo esc_url(home_url('/dat-coc-xe/?car=vf8')); ?>" class="vf-btn vf-btn-primary">ĐẶT CỌC NGAY</a>
+      <a href="<?php echo esc_url(home_url('/bao-gia-lan-banh/')); ?>" class="vf-btn vf-btn-primary" onclick="if(typeof vfOpenQuoteModal==='function'){vfOpenQuoteModal('VinFast VF 8');return false;}">NHẬN BÁO GIÁ</a>
     </div>
   </div>
 </div>
@@ -982,7 +996,7 @@ $uploads_url = content_url('/uploads/official_cars/vf8');
       tế bởi Pininfarina, động cơ điện 402 HP uy lực cùng tầm hoạt động 471 km ấn tượng.</p>
     <div style="display: flex; gap: 16px;">
       <a href="#configurator" class="vf-btn vf-btn-primary">TÙY CHỈNH CẤU HÌNH XE</a>
-      <a href="<?php echo esc_url(home_url('/du-toan-tra-gop/')); ?>" class="vf-btn vf-btn-outline"
+      <a href="<?php echo esc_url(home_url('/du-toan-chi-phi/')); ?>" class="vf-btn vf-btn-outline"
         style="color:#fff; border-color:#fff;">DỰ TOÁN TRẢ GÓP</a>
     </div>
   </div>
@@ -1032,17 +1046,7 @@ $uploads_url = content_url('/uploads/official_cars/vf8');
 
         <!-- Chọn Phiên Bản & Pin -->
         <div>
-          <div class="vf9-option-group-title">Chọn phiên bản trang bị:</div>
-          <div class="vf9-toggle-group" style="margin-bottom: 16px;">
-            <button class="vf9-toggle-btn active" onclick="setVF8Version('eco', this)">VF 8 Eco (349 HP)</button>
-            <button class="vf9-toggle-btn" onclick="setVF8Version('plus', this)">VF 8 Plus (402 HP)</button>
-          </div>
-
-          <div class="vf9-option-group-title">Hình thức sở hữu Pin:</div>
-          <div class="vf9-toggle-group">
-            <button class="vf9-toggle-btn active" onclick="setVF8Battery('thue', this)">Thuê Pin Hàng Tháng</button>
-            <button class="vf9-toggle-btn" onclick="setVF8Battery('mua', this)">Mua Đứt Pin</button>
-          </div>
+          <?php if (function_exists('vfvp_render_dynamic_variant_controls')) { vfvp_render_dynamic_variant_controls($vf_dyn_cfg); } ?>
         </div>
 
       </div>
@@ -1051,15 +1055,14 @@ $uploads_url = content_url('/uploads/official_cars/vf8');
       <div class="vf9-config-price-bar">
         <div>
           <div class="vf9-sec-label" style="margin: 0;">Giá niêm yết xe (Đã bao gồm VAT):</div>
-          <div class="vf9-price-amount" id="vf8DynamicPrice">898.000.000 VNĐ</div>
+          <div class="vf9-price-amount" id="vf8DynamicPrice"><?php echo esc_html($vf_tpl_ctx['initial_price']); ?></div>
           <div style="font-size: 12px; color: #64748B;">*Miễn 100% lệ phí trước bạ, tặng gói giải trí thông minh VF
             Online</div>
         </div>
         <div style="display: flex; gap: 12px;">
-          <a href="<?php echo esc_url(home_url('/du-toan-tra-gop/')); ?>" class="vf-btn vf-btn-outline">DỰ TOÁN CHI
+          <a href="<?php echo esc_url(home_url('/du-toan-chi-phi/')); ?>" class="vf-btn vf-btn-outline">DỰ TOÁN CHI
             PHÍ</a>
-          <button class="vf-btn vf-btn-primary" onclick="alert('Đã gửi yêu cầu tư vấn đặt cọc VinFast VF 8!')">ĐẶT CỌC
-            ONLINE</button>
+          <button type="button" class="vf-btn vf-btn-primary" onclick="if(typeof vfOpenQuoteModal==='function'){vfOpenQuoteModal('VinFast VF 8');}else{window.location.href='<?php echo esc_url(home_url('/bao-gia-lan-banh/')); ?>';}">NHẬN BÁO GIÁ</button>
         </div>
       </div>
 
@@ -1402,7 +1405,7 @@ $uploads_url = content_url('/uploads/official_cars/vf8');
 
             <div class="vf-result-cta">
               <a href="/dat-lich-lai-thu/" class="btn-laithu">🚗 Đặt Lịch Lái Thử</a>
-              <a href="/du-toan-tra-gop/" class="btn-dutoan">📊 Dự Toán Trả Góp</a>
+              <a href="/du-toan-chi-phi/" class="btn-dutoan">📊 Dự Toán Trả Góp</a>
             </div>
           </div>
         </div>
@@ -1515,33 +1518,7 @@ $uploads_url = content_url('/uploads/official_cars/vf8');
 <script>
   AOS.init({ duration: 800, once: true });
 
-  const vf8Prices = {
-    eco: { thue: '898.000.000 VNĐ', mua: '1.290.000.000 VNĐ' },
-    plus: { thue: '1.079.000.000 VNĐ', mua: '1.470.000.000 VNĐ' }
-  };
-
-  let currentVF8Version = 'eco';
-  let currentVF8Battery = 'thue';
-
-  function updateVF8Price() {
-    const priceText = vf8Prices[currentVF8Version][currentVF8Battery];
-    document.getElementById('vf8DynamicPrice').textContent = priceText;
-    document.getElementById('subnav-price-display-vf8').textContent = priceText;
-  }
-
-  function setVF8Version(ver, btn) {
-    currentVF8Version = ver;
-    btn.parentNode.querySelectorAll('.vf9-toggle-btn').forEach(b => b.classList.remove('active'));
-    btn.classList.add('active');
-    updateVF8Price();
-  }
-
-  function setVF8Battery(bat, btn) {
-    currentVF8Battery = bat;
-    btn.parentNode.querySelectorAll('.vf9-toggle-btn').forEach(b => b.classList.remove('active'));
-    btn.classList.add('active');
-    updateVF8Price();
-  }
+  // Giá & phiên bản được điều khiển động bởi vfvp_render_dynamic_variant_controls()
 
   // Đổi màu xe VF 8 Real-time Cutouts
   document.querySelectorAll('.vf9-color-dot').forEach(dot => {
@@ -1563,29 +1540,6 @@ $uploads_url = content_url('/uploads/official_cars/vf8');
     });
   });
 
-  // Sticky Subnav Scroll
-  window.addEventListener('scroll', function () {
-    const subnav = document.getElementById('vf8StickySubnav');
-    if (window.scrollY > 100) {
-      subnav.classList.add('active');
-      document.body.classList.add('vf-hide-main-header');
-      var _hdr = document.getElementById('header');
-      var _hdrW = document.querySelector('.header-wrapper');
-      var _hdrM = document.querySelector('.header-main');
-      if (_hdr) _hdr.style.setProperty('display', 'none', 'important');
-      if (_hdrW) _hdrW.style.setProperty('display', 'none', 'important');
-      if (_hdrM) _hdrM.style.setProperty('display', 'none', 'important');
-    } else {
-      subnav.classList.remove('active');
-      document.body.classList.remove('vf-hide-main-header');
-      var _hdr = document.getElementById('header');
-      var _hdrW = document.querySelector('.header-wrapper');
-      var _hdrM = document.querySelector('.header-main');
-      if (_hdr) _hdr.style.removeProperty('display');
-      if (_hdrW) _hdrW.style.removeProperty('display');
-      if (_hdrM) _hdrM.style.removeProperty('display');
-    }
-  });
 
   // Tabs Thông số VF 8
   function switchVF8SpecTab(tabKey, btn) {
@@ -1652,7 +1606,8 @@ $uploads_url = content_url('/uploads/official_cars/vf8');
     if (colorEl) {
       color = colorEl.textContent.replace(/^[^:]*:\s*/, '').trim();
     }
-    var url = '<?php echo esc_url(home_url('/dat-coc-xe/')); ?>?car=' + encodeURIComponent(slug);
+    if (typeof vfOpenQuoteModal === 'function') { vfOpenQuoteModal('VinFast VF 8'); return; }
+    var url = '<?php echo esc_url(home_url('/bao-gia-lan-banh/')); ?>?car=' + encodeURIComponent(slug);
     if (color) url += '&color=' + encodeURIComponent(color);
     window.location.href = url;
   }

@@ -19,6 +19,20 @@ if (!did_action('get_header')) {
 }
 
 $uploads_url = content_url('/uploads/official_cars/ecvan');
+$vf_product_id = (int) ($vf_product_context['post_id'] ?? get_the_ID());
+$vf_dyn_cfg = function_exists('vfvp_build_dynamic_product_config')
+    ? vfvp_build_dynamic_product_config($vf_product_id, [
+        'main_price_id'      => 'ecvanDynamicPrice',
+        'subnav_price_id'    => 'subnav-price-display-ecvan',
+        'battery_thue_label' => 'Thuê Pin Hàng Tháng',
+        'model_param'        => 'ecvan',
+    ])
+    : ['variants' => [], 'has_battery_purchase' => false, 'default_variant_id' => '', 'default_battery' => 'thue', 'initial_price' => 'Liên hệ nhận báo giá', 'main_price_id' => 'ecvanDynamicPrice', 'subnav_price_id' => 'subnav-price-display-ecvan', 'model_param' => 'ecvan'];
+$vf_tpl_ctx        = $vf_dyn_cfg;
+$start_price       = $vf_dyn_cfg['initial_price'];
+$vf2_initial_price = $vf_dyn_cfg['initial_price'];
+$vf5_initial_price = $vf_dyn_cfg['initial_price'];
+$vf6_initial_price = $vf_dyn_cfg['initial_price'];
 ?>
 
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.css" />
@@ -786,7 +800,7 @@ $uploads_url = content_url('/uploads/official_cars/ecvan');
 <!-- Sticky Subnav Bar -->
 <div class="vf-subnav" id="ecvanStickySubnav">
   <div class="vf-subnav-inner">
-    <div class="vf-subnav-title">VinFast EC Van</div>
+    <div class="vf-subnav-title"><?php echo esc_html($vf_product_context['name'] ?? 'VinFast EC Van'); ?></div>
     <ul class="vf-subnav-links">
       <li><a href="#tong-quan" class="active">Tổng quan</a></li>
       <li><a href="#thung-hang">Thùng chở hàng</a></li>
@@ -797,9 +811,9 @@ $uploads_url = content_url('/uploads/official_cars/ecvan');
     <div class="vf-subnav-actions">
       <div class="vf-subnav-price-wrap">
         <span class="vf-subnav-price-label" style="font-size:11px; color:#64748B;">Giá niêm yết từ</span>
-        <span class="vf-subnav-price-val" id="subnav-price-display-ecvan">286.000.000 VNĐ</span>
+        <span class="vf-subnav-price-val" id="subnav-price-display-ecvan"><?php echo esc_html($vf_tpl_ctx['initial_price']); ?></span>
       </div>
-      <a href="<?php echo esc_url(home_url('/dat-coc-xe/?car=ecvan')); ?>" class="vf-btn vf-btn-primary">ĐẶT CỌC NGAY</a>
+      <a href="<?php echo esc_url(home_url('/bao-gia-lan-banh/')); ?>" class="vf-btn vf-btn-primary" onclick="if(typeof vfOpenQuoteModal==='function'){vfOpenQuoteModal('VinFast EC Van');return false;}">NHẬN BÁO GIÁ</a>
     </div>
   </div>
 </div>
@@ -816,7 +830,7 @@ $uploads_url = content_url('/uploads/official_cars/ecvan');
       hữu khoang chứa rộng tới 2.500 lít, tải trọng lớn và chi phí sạc điện siêu rẻ giúp tối đa hóa lợi nhuận.</p>
     <div style="display: flex; gap: 16px;">
       <a href="#configurator" class="vf-btn vf-btn-primary">TÙY CHỈNH CẤU HÌNH XE</a>
-      <a href="<?php echo esc_url(home_url('/du-toan-tra-gop/')); ?>" class="vf-btn vf-btn-outline"
+      <a href="<?php echo esc_url(home_url('/du-toan-chi-phi/')); ?>" class="vf-btn vf-btn-outline"
         style="color:#fff; border-color:#fff;">DỰ TOÁN TRẢ GÓP</a>
     </div>
   </div>
@@ -864,17 +878,7 @@ $uploads_url = content_url('/uploads/official_cars/ecvan');
 
         <!-- Chọn Phiên Bản & Pin -->
         <div>
-          <div class="vf9-option-group-title">Chọn phiên bản trang bị:</div>
-          <div class="vf9-toggle-group" style="margin-bottom: 16px;">
-            <button class="vf9-toggle-btn active" onclick="setECVanVersion('nc', this)">EC Van NC</button>
-            <button class="vf9-toggle-btn" onclick="setECVanVersion('ncct', this)">EC Van NCCT</button>
-          </div>
-
-          <div class="vf9-option-group-title">Hình thức sở hữu Pin:</div>
-          <div class="vf9-toggle-group">
-            <button class="vf9-toggle-btn active" onclick="setECVanBattery('thue', this)">Thuê Pin Hàng Tháng</button>
-            <button class="vf9-toggle-btn" onclick="setECVanBattery('mua', this)">Mua Đứt Pin</button>
-          </div>
+          <?php if (function_exists('vfvp_render_dynamic_variant_controls')) { vfvp_render_dynamic_variant_controls($vf_dyn_cfg); } ?>
         </div>
 
       </div>
@@ -883,11 +887,11 @@ $uploads_url = content_url('/uploads/official_cars/ecvan');
       <div class="vf9-config-price-bar">
         <div>
           <div class="vf9-sec-label" style="margin: 0;">Giá niêm yết xe (Đã bao gồm VAT):</div>
-          <div class="vf9-price-amount" id="ecvanDynamicPrice">286.000.000 VNĐ</div>
+          <div class="vf9-price-amount" id="ecvanDynamicPrice"><?php echo esc_html($vf_tpl_ctx['initial_price']); ?></div>
           <div style="font-size: 12px; color: #64748B;">*Miễn 100% lệ phí trước bạ xe tải nhẹ điện chở hàng đô thị</div>
         </div>
         <div style="display: flex; gap: 12px;">
-          <a href="<?php echo esc_url(home_url('/du-toan-tra-gop/')); ?>" class="vf-btn vf-btn-outline">DỰ TOÁN CHI
+          <a href="<?php echo esc_url(home_url('/du-toan-chi-phi/')); ?>" class="vf-btn vf-btn-outline">DỰ TOÁN CHI
             PHÍ</a>
           <button class="vf-btn vf-btn-primary" onclick="alert('Đã gửi yêu cầu tư vấn mua xe VinFast EC Van!')">ĐẶT MUA
             NGAY</button>
@@ -1068,7 +1072,7 @@ $uploads_url = content_url('/uploads/official_cars/ecvan');
 
             <div class="vf-result-cta">
               <a href="/dat-lich-lai-thu/" class="btn-laithu">🚗 Đặt Lịch Lái Thử</a>
-              <a href="/du-toan-tra-gop/" class="btn-dutoan">📊 Dự Toán Trả Góp</a>
+              <a href="/du-toan-chi-phi/" class="btn-dutoan">📊 Dự Toán Trả Góp</a>
             </div>
           </div>
         </div>
@@ -1132,33 +1136,7 @@ $uploads_url = content_url('/uploads/official_cars/ecvan');
 <script>
   AOS.init({ duration: 800, once: true });
 
-  const ecvanPrices = {
-    nc: { thue: '286.000.000 VNĐ', mua: '367.000.000 VNĐ' },
-    ncct: { thue: '306.000.000 VNĐ', mua: '387.000.000 VNĐ' }
-  };
-
-  let currentECVanVersion = 'nc';
-  let currentECVanBattery = 'thue';
-
-  function updateECVanPrice() {
-    const priceText = ecvanPrices[currentECVanVersion][currentECVanBattery];
-    document.getElementById('ecvanDynamicPrice').textContent = priceText;
-    document.getElementById('subnav-price-display-ecvan').textContent = priceText;
-  }
-
-  function setECVanVersion(ver, btn) {
-    currentECVanVersion = ver;
-    btn.parentNode.querySelectorAll('.vf9-toggle-btn').forEach(b => b.classList.remove('active'));
-    btn.classList.add('active');
-    updateECVanPrice();
-  }
-
-  function setECVanBattery(bat, btn) {
-    currentECVanBattery = bat;
-    btn.parentNode.querySelectorAll('.vf9-toggle-btn').forEach(b => b.classList.remove('active'));
-    btn.classList.add('active');
-    updateECVanPrice();
-  }
+  // Giá & phiên bản được điều khiển động bởi vfvp_render_dynamic_variant_controls()
 
   // Đổi màu xe EC Van Real-time Cutouts
   document.querySelectorAll('.vf9-color-dot').forEach(dot => {
@@ -1180,29 +1158,6 @@ $uploads_url = content_url('/uploads/official_cars/ecvan');
     });
   });
 
-  // Sticky Subnav Scroll
-  window.addEventListener('scroll', function () {
-    const subnav = document.getElementById('ecvanStickySubnav');
-    if (window.scrollY > 100) {
-      subnav.classList.add('active');
-      document.body.classList.add('vf-hide-main-header');
-      var _hdr = document.getElementById('header');
-      var _hdrW = document.querySelector('.header-wrapper');
-      var _hdrM = document.querySelector('.header-main');
-      if (_hdr) _hdr.style.setProperty('display', 'none', 'important');
-      if (_hdrW) _hdrW.style.setProperty('display', 'none', 'important');
-      if (_hdrM) _hdrM.style.setProperty('display', 'none', 'important');
-    } else {
-      subnav.classList.remove('active');
-      document.body.classList.remove('vf-hide-main-header');
-      var _hdr = document.getElementById('header');
-      var _hdrW = document.querySelector('.header-wrapper');
-      var _hdrM = document.querySelector('.header-main');
-      if (_hdr) _hdr.style.removeProperty('display');
-      if (_hdrW) _hdrW.style.removeProperty('display');
-      if (_hdrM) _hdrM.style.removeProperty('display');
-    }
-  });
 
   // So sánh chi phí nhiên liệu EC Van
   (function () {
@@ -1255,7 +1210,8 @@ $uploads_url = content_url('/uploads/official_cars/ecvan');
     if (colorEl) {
       color = colorEl.textContent.replace(/^[^:]*:\s*/, '').trim();
     }
-    var url = '<?php echo esc_url(home_url('/dat-coc-xe/')); ?>?car=' + encodeURIComponent(slug);
+    if (typeof vfOpenQuoteModal === 'function') { vfOpenQuoteModal('VinFast EC Van'); return; }
+    var url = '<?php echo esc_url(home_url('/bao-gia-lan-banh/')); ?>?car=' + encodeURIComponent(slug);
     if (color) url += '&color=' + encodeURIComponent(color);
     window.location.href = url;
   }

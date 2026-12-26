@@ -1,5 +1,5 @@
 /**
- * VinFast Vĩnh Phúc — Main JS
+ * VinFast Minh Ngân Phú Thọ — Main JS
  * Swiper hero, floating sidebar, misc interactions
  */
 
@@ -72,6 +72,7 @@
   // =============================================
   function initSmoothScroll() {
     document.querySelectorAll('a[href^="#"]:not(.vf-car-subnav-tab)').forEach(a => {
+      if (a.closest('.vf-subnav, .vf-car-subnav')) return;
       a.addEventListener('click', function(e) {
         const target = document.querySelector(this.getAttribute('href'));
         if (target) {
@@ -173,58 +174,30 @@
     document.head.appendChild(style);
   }
 
-  // =============================================
-  // 8. SINGLE PRODUCT SUBNAV & HEADER HIDE TOGGLE
-  // =============================================
+  // Toggle sticky vehicle subnav after scrolling past hero (>480px) while hiding main header
   function initProductSubnavToggle() {
-    var subnavs = document.querySelectorAll('.vf-subnav, .vf-car-subnav, #carStickySubnav, [id$="StickySubnav"]');
+    const subnavs = document.querySelectorAll('.vf-subnav, .vf-car-subnav, #carStickySubnav');
     if (!subnavs.length) return;
 
-    var header = document.getElementById('header');
-    var headerWrapper = document.querySelector('.header-wrapper');
-    var headerMain = document.querySelector('.header-main');
-
-    // Tháo bỏ các class sticky của Flatsome trên trang sản phẩm
-    if (header) {
-      header.classList.remove('has-sticky', 'sticky-jump', 'header-sticky');
-    }
+    subnavs.forEach(function (subnav) {
+      subnav.classList.remove('vf-subnav-in-flow', 'vf-vehicle-nav-ready');
+      subnav.querySelectorAll('a[href^="#"]').forEach(function (link) {
+        const target = document.getElementById(link.hash.slice(1));
+        if (!target) return;
+        target.classList.add('vf-vehicle-anchor');
+      });
+    });
 
     function handleScroll() {
-      if (window.scrollY > 100) {
+      if (window.scrollY > 480) {
         document.body.classList.add('vf-hide-main-header');
-        if (header) {
-          header.classList.add('vf-header-hidden');
-          header.style.setProperty('display', 'none', 'important');
-        }
-        if (headerWrapper) {
-          headerWrapper.classList.add('vf-header-hidden');
-          headerWrapper.style.setProperty('display', 'none', 'important');
-        }
-        if (headerMain) {
-          headerMain.classList.add('vf-header-hidden');
-          headerMain.style.setProperty('display', 'none', 'important');
-        }
-        subnavs.forEach(function(s) {
-          s.classList.add('active');
-          s.classList.add('subnav-visible');
+        subnavs.forEach(function (s) {
+          s.classList.add('active', 'subnav-visible');
         });
       } else {
         document.body.classList.remove('vf-hide-main-header');
-        if (header) {
-          header.classList.remove('vf-header-hidden');
-          header.style.removeProperty('display');
-        }
-        if (headerWrapper) {
-          headerWrapper.classList.remove('vf-header-hidden');
-          headerWrapper.style.removeProperty('display');
-        }
-        if (headerMain) {
-          headerMain.classList.remove('vf-header-hidden');
-          headerMain.style.removeProperty('display');
-        }
-        subnavs.forEach(function(s) {
-          s.classList.remove('active');
-          s.classList.remove('subnav-visible');
+        subnavs.forEach(function (s) {
+          s.classList.remove('active', 'subnav-visible');
         });
       }
     }
@@ -232,6 +205,7 @@
     window.addEventListener('scroll', handleScroll, { passive: true });
     handleScroll();
   }
+
 
   // =============================================
   // 10. FOOTER QUICK CONSULTATION FORM (FOOTER-02)

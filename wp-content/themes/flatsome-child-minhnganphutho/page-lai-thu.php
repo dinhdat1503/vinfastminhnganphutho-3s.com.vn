@@ -1,7 +1,12 @@
 <?php
-/* Template Name: Đăng ký lái thử VinFast Vĩnh Phúc */
-get_header(); 
-$uploads_url = content_url('/uploads/official_cars/common/');
+/* Template Name: Đăng ký lái thử VinFast */
+$dealer = require __DIR__ . '/inc/dealer-profile.php';
+$test_drive_form = vfvp_get_test_drive_form();
+if ($test_drive_form) {
+    $form_script = '/assets/js/test-drive-form.js';
+    wp_enqueue_script('vfvp-test-drive-form', get_stylesheet_directory_uri() . $form_script, [], filemtime(__DIR__ . $form_script), true);
+}
+get_header();
 ?>
 
 <style>
@@ -69,7 +74,7 @@ $uploads_url = content_url('/uploads/official_cars/common/');
 
 .vf-td-grid {
   display: grid !important;
-  grid-template-columns: 1.1fr 1fr !important;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) !important;
   gap: 30px !important;
   align-items: start !important;
 }
@@ -113,6 +118,8 @@ $uploads_url = content_url('/uploads/official_cars/common/');
   padding: 20px 0 !important;
   overflow: hidden !important;
 }
+
+.vf-td-preview-img-wrap[hidden] { display: none !important; }
 
 .vf-td-car-img {
   max-width: 100% !important;
@@ -220,7 +227,7 @@ $uploads_url = content_url('/uploads/official_cars/common/');
 
 .vf-td-form-body .vf-cf7-quote-wrapper {
   display: grid !important;
-  grid-template-columns: 1fr 1fr !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
   gap: 16px !important;
 }
 
@@ -262,11 +269,15 @@ $uploads_url = content_url('/uploads/official_cars/common/');
   border-radius: 8px !important;
   font-size: 13.5px !important;
   color: #0F172A !important;
-  background: #F8FAFC !important;
+  background-color: #F8FAFC !important;
   transition: all 0.2s ease !important;
   box-sizing: border-box !important;
   box-shadow: none !important;
   font-family: inherit !important;
+}
+
+.vf-td-form-body select {
+  padding-right: 32px !important;
 }
 
 .vf-td-form-body textarea {
@@ -279,7 +290,7 @@ $uploads_url = content_url('/uploads/official_cars/common/');
 .vf-td-form-body select:focus,
 .vf-td-form-body textarea:focus {
   outline: none !important;
-  background: #ffffff !important;
+  background-color: #ffffff !important;
   border-color: #2563EB !important;
   box-shadow: 0 0 0 3.5px rgba(37, 99, 235, 0.15) !important;
 }
@@ -316,9 +327,70 @@ $uploads_url = content_url('/uploads/official_cars/common/');
   transform: translateY(-1px) !important;
 }
 
+.vf-td-form-body input[type="submit"]:disabled {
+  opacity: 0.65;
+  cursor: wait !important;
+}
+
+.vf-td-form-body.vf-td-ajax .wpcf7-spinner {
+  display: none;
+}
+
+.vf-td-response[data-state] {
+  margin-top: 16px;
+  padding: 12px 14px;
+  border-radius: 8px;
+  background: #EFF6FF;
+  color: #1E3A8A;
+}
+
+.vf-td-response[data-state="pending"]::before {
+  content: '';
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  margin-right: 8px;
+  vertical-align: -2px;
+  animation: vf-td-spin 0.8s linear infinite;
+}
+
+@keyframes vf-td-spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vf-td-response[data-state="pending"]::before {
+    animation: none;
+  }
+}
+
+.vf-td-response[data-state="success"] {
+  background: #F0FDF4;
+  color: #166534;
+}
+
+.vf-td-response[data-state="error"] {
+  background: #FEF2F2;
+  color: #991B1B;
+}
+
+.vf-td-field-error {
+  display: block;
+  color: #991B1B;
+  font-size: 0.875rem;
+}
+
+.vf-td-form-body [aria-invalid="true"] {
+  border-color: #DC2626 !important;
+  scroll-margin-top: 90px;
+}
+
 @media (max-width: 768px) {
   .vf-td-grid {
-    grid-template-columns: 1fr !important;
+    grid-template-columns: minmax(0, 1fr) !important;
     gap: 20px !important;
   }
   .vf-td-title {
@@ -330,8 +402,17 @@ $uploads_url = content_url('/uploads/official_cars/common/');
   .vf-td-form-card {
     padding: 20px !important;
   }
+  .vf-td-right {
+    order: -1;
+  }
+  .vf-td-form-body input[type="text"],
+  .vf-td-form-body input[type="tel"],
+  .vf-td-form-body select,
+  .vf-td-form-body textarea {
+    font-size: 16px !important;
+  }
   .vf-td-form-body .vf-cf7-quote-wrapper {
-    grid-template-columns: 1fr !important;
+    grid-template-columns: minmax(0, 1fr) !important;
     gap: 12px !important;
   }
 }
@@ -342,7 +423,7 @@ $uploads_url = content_url('/uploads/official_cars/common/');
   <!-- HERO BANNER SECTION -->
   <div class="vf-td-hero">
     <div class="vf-td-hero-inner">
-      <span class="vf-td-badge">⚡ VINFAST TÂN Á CHÂU</span>
+      <span class="vf-td-badge"><?php echo esc_html($dealer['name']); ?></span>
       <h1 class="vf-td-title">ĐĂNG KÝ LÁI THỬ XE ĐIỆN VINFAST</h1>
       <p class="vf-td-subtitle">
         Trải nghiệm trực tiếp khả năng vận hành êm ái, tăng tốc ấn tượng & công nghệ thông minh trên các dòng ô tô điện VinFast chính hãng
@@ -361,10 +442,10 @@ $uploads_url = content_url('/uploads/official_cars/common/');
         <div class="vf-td-preview-card">
           <div class="vf-td-preview-header">
             <span class="vf-td-preview-tag">DÒNG XE CHỌN LÁI THỬ</span>
-            <h3 id="vf-td-car-name" class="vf-td-preview-title">VinFast VF 8</h3>
+            <h3 id="vf-td-car-name" class="vf-td-preview-title">Chọn dòng xe</h3>
           </div>
-          <div class="vf-td-preview-img-wrap">
-            <img id="vf-td-car-img" src="<?php echo esc_url($uploads_url . '/official_vf8.webp'); ?>" alt="VinFast VF 8" class="vf-td-car-img">
+          <div class="vf-td-preview-img-wrap" hidden>
+            <img id="vf-td-car-img" alt="" class="vf-td-car-img">
           </div>
           <div class="vf-td-preview-footer">
             <div class="vf-td-spec-item">
@@ -384,7 +465,7 @@ $uploads_url = content_url('/uploads/official_cars/common/');
             <span class="feat-icon">🏠</span>
             <div class="feat-text">
               <h4>Lái thử tận nhà</h4>
-              <p>Hỗ trợ mang xe đến tận địa chỉ của quý khách tại Vĩnh Phúc & khu vực lân cận</p>
+              <p>Đăng ký lái thử tại nhà. Tư vấn viên sẽ liên hệ để xác nhận địa điểm tại Phú Thọ và khu vực lân cận.</p>
             </div>
           </div>
           <div class="vf-td-feat-card">
@@ -417,12 +498,20 @@ $uploads_url = content_url('/uploads/official_cars/common/');
         <div class="vf-td-form-card">
           <div class="vf-td-form-head">
             <h2>ĐIỀN THÔNG TIN ĐĂNG KÝ</h2>
-            <p>Vui lòng điền thông tin bên dưới, VinFast Tân Á Châu sẽ gọi xác nhận lịch hẹn trong 15 phút</p>
+            <p>Điền thông tin để VinFast Minh Ngân Phú Thọ 3S liên hệ xác nhận lịch hẹn.</p>
           </div>
 
-          <div class="vf-td-form-body">
-            <?php echo vfvp_render_lead_form('', '[contact-form-7 id="88" title="Đăng Ký Lái Thử VinFast Vĩnh Phúc"]'); ?>
-          </div>
+          <?php if ($test_drive_form) : ?>
+            <div class="vf-td-form-body"
+              data-vf-test-drive-endpoint="<?php echo esc_url(rest_url('contact-form-7/v1/contact-forms/' . $test_drive_form->id() . '/feedback')); ?>"
+              data-rest-nonce="<?php echo esc_attr(is_user_logged_in() ? wp_create_nonce('wp_rest') : ''); ?>"
+              data-request-error="<?php echo esc_attr(vfvp_test_drive_unavailable_message()); ?>">
+              <?php echo do_shortcode('[contact-form-7 id="' . (int) $test_drive_form->id() . '"]'); ?>
+              <div id="vf-td-response" class="vf-td-response" role="status" aria-atomic="true"></div>
+            </div>
+          <?php else : ?>
+            <p>Vui lòng gọi <?php echo esc_html($dealer['phone']); ?> để đăng ký lái thử.</p>
+          <?php endif; ?>
         </div>
       </div>
 
@@ -433,79 +522,29 @@ $uploads_url = content_url('/uploads/official_cars/common/');
 
 <script>
 document.addEventListener('DOMContentLoaded', function() {
-  var uploadsUrl = "<?php echo esc_url(content_url('/uploads/official_cars/common/')); ?>";
-  var carMap = {
-    'vinfast vf 2': uploadsUrl + 'official_vf2.png',
-    'vf 2': uploadsUrl + 'official_vf2.png',
-    'vinfast vf 3': uploadsUrl + 'official_vf3.webp',
-    'vf 3': uploadsUrl + 'official_vf3.webp',
-    'vinfast vf 5 plus': uploadsUrl + 'official_vf5.webp',
-    'vinfast vf 5': uploadsUrl + 'official_vf5.webp',
-    'vf 5': uploadsUrl + 'official_vf5.webp',
-    'vinfast vf 6': uploadsUrl + 'official_vf6.webp',
-    'vf 6': uploadsUrl + 'official_vf6.webp',
-    'vinfast vf 7': uploadsUrl + 'official_vf7.webp',
-    'vf 7': uploadsUrl + 'official_vf7.webp',
-    'vinfast vf 8': uploadsUrl + 'official_vf8.webp',
-    'vf 8': uploadsUrl + 'official_vf8.webp',
-    'vinfast vf 8 the all new': uploadsUrl + 'official_vf8_allnew.png',
-    'vf 8 the all new': uploadsUrl + 'official_vf8_allnew.png',
-    'vinfast vf 9': uploadsUrl + 'official_vf9.webp',
-    'vf 9': uploadsUrl + 'official_vf9.webp',
-    'vinfast vf wild': uploadsUrl + 'official_vfwild.webp',
-    'vf wild': uploadsUrl + 'official_vfwild.webp',
-    'vinfast vf mpv 7': uploadsUrl + 'official_mpv7.webp',
-    'vf mpv 7': uploadsUrl + 'official_mpv7.webp',
-    'mpv 7': uploadsUrl + 'official_mpv7.webp',
-    'minio green': uploadsUrl + 'official_minio.webp',
-    'herio green': uploadsUrl + 'official_herio.png',
-    'nerio green': uploadsUrl + 'official_nerio.webp',
-    'limo green': uploadsUrl + 'official_limo.png',
-    'ec van': uploadsUrl + 'official_ecvan.webp',
-    'ebus': uploadsUrl + 'official_ecvan.webp'
-  };
+  var select = document.querySelector('.vf-td-form-body .vf-lead-car-model');
+  var image = document.getElementById('vf-td-car-img');
+  var name = document.getElementById('vf-td-car-name');
+  if (!select || !image || !name) return;
 
-  var carImg = document.getElementById('vf-td-car-img');
-  var carName = document.getElementById('vf-td-car-name');
-  var select = document.querySelector('.vf-td-form-body select[name="car-model"], .vf-td-form-body select');
-
-  if (select && carImg && carName) {
-    function updatePreview() {
-      var val = select.value.toLowerCase().trim();
-      var foundImg = null;
-      for (var key in carMap) {
-        if (val.indexOf(key) !== -1 || key.indexOf(val) !== -1) {
-          foundImg = carMap[key];
-          break;
-        }
-      }
-      if (foundImg) {
-        carImg.style.opacity = '0';
-        setTimeout(function() {
-          carImg.src = foundImg;
-          carImg.style.opacity = '1';
-        }, 150);
-      }
-      carName.textContent = select.value || 'VinFast XE ĐIỆN';
+  function updatePreview() {
+    var car = (window.vfLeadVehicles || {})[select.value];
+    name.textContent = car ? car.name : 'Chọn dòng xe';
+    image.parentElement.hidden = !(car && car.image);
+    if (car && car.image) {
+      image.src = car.image;
+      image.alt = car.name;
+    } else {
+      image.removeAttribute('src');
+      image.alt = '';
     }
-
-    // Auto-select based on URL params (?model=vfwild or ?car=...)
-    var urlParams = new URLSearchParams(window.location.search);
-    var pModel = urlParams.get('model') || urlParams.get('car');
-    if (pModel) {
-      var pLower = pModel.toLowerCase();
-      for (var i = 0; i < select.options.length; i++) {
-        var optVal = select.options[i].value.toLowerCase();
-        if (optVal.indexOf(pLower) !== -1 || (pLower.indexOf('wild') !== -1 && optVal.indexOf('wild') !== -1)) {
-          select.selectedIndex = i;
-          break;
-        }
-      }
-    }
-
-    select.addEventListener('change', updatePreview);
-    updatePreview();
   }
+
+  select.addEventListener('change', updatePreview);
+  select.form.addEventListener('reset', function() { setTimeout(updatePreview, 0); });
+  var params = new URLSearchParams(window.location.search);
+  window.vfSelectLeadVehicle(select, params.get('model') || params.get('car'));
+  updatePreview();
 });
 </script>
 

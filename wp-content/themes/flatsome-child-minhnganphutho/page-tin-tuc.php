@@ -1,6 +1,6 @@
 <?php
 /**
- * Template Name: Tin tức & Sự kiện VinFast Vĩnh Phúc
+ * Template Name: Tin tức & Sự kiện VinFast Minh Ngân Phú Thọ
  */
 defined('ABSPATH') || exit;
 get_header();
@@ -334,7 +334,7 @@ $uploads_url = content_url('/uploads/official_cars/common/');
       <div class="vf-featured-news-content">
         <span class="vf-featured-news-tag">🔥 BÀI VIẾT NỔI BẬT</span>
         <div class="vf-featured-news-date">
-          📅 <?php echo get_the_date('d/m/Y', $featured_post->ID); ?> | VinFast Tân Á Châu
+          📅 <?php echo get_the_date('d/m/Y', $featured_post->ID); ?> | <?php echo esc_html(function_exists('vfvp_get_dealer_profile') ? vfvp_get_dealer_profile()['name'] : 'VinFast Minh Ngân Phú Thọ 3S'); ?>
         </div>
         <h2 class="vf-featured-news-title">
           <a href="<?php echo esc_url(get_permalink($featured_post->ID)); ?>">

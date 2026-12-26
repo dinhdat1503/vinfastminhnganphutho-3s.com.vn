@@ -1,9 +1,10 @@
 <?php
 /**
- * Custom Header Main cho VinFast Vĩnh Phúc — Mobile-First Responsive
+ * Custom Header Main cho VinFast Minh Ngân Phú Thọ — Mobile-First Responsive
  */
 defined('ABSPATH') || exit;
 $uploads_url = content_url('/uploads/official_cars/common');
+$vf_menu_groups = function_exists('vfvp_get_menu_vehicle_groups') ? vfvp_get_menu_vehicle_groups() : ['personal' => [], 'commercial' => []];
 ?>
 <div id="header-main" class="header-main">
   <div class="header-inner container">
@@ -52,120 +53,32 @@ $uploads_url = content_url('/uploads/official_cars/common');
               <!-- TAB 1: XE Ô TÔ ĐIỆN CÁ NHÂN -->
               <div class="vf-mm-tab-content active" id="vf-mm-tab-ev">
                 <div class="vf-mm-cars-grid">
-
-                  <a href="<?php echo esc_url(home_url('/product/vinfast-vf-2/')); ?>" class="vf-mm-car-card">
-                    <div class="vf-mm-car-img-box">
-                      <img src="<?php echo esc_url($uploads_url . '/official_vf2.png'); ?>" alt="VinFast VF 2">
-                    </div>
-                    <span class="vf-mm-car-name">VF 2</span>
-                  </a>
-
-                  <a href="<?php echo esc_url(home_url('/product/vinfast-vf-3/')); ?>" class="vf-mm-car-card">
-                    <div class="vf-mm-car-img-box">
-                      <img src="<?php echo esc_url($uploads_url . '/official_vf3.webp'); ?>" alt="VinFast VF 3">
-                    </div>
-                    <span class="vf-mm-car-name">VF 3</span>
-                  </a>
-
-                  <a href="<?php echo esc_url(home_url('/product/vinfast-vf-5/')); ?>" class="vf-mm-car-card">
-                    <div class="vf-mm-car-img-box">
-                      <img src="<?php echo esc_url($uploads_url . '/official_vf5.webp'); ?>" alt="VinFast VF 5">
-                    </div>
-                    <span class="vf-mm-car-name">VF 5</span>
-                  </a>
-
-                  <a href="<?php echo esc_url(home_url('/product/vinfast-vf-6/')); ?>" class="vf-mm-car-card">
-                    <div class="vf-mm-car-img-box">
-                      <img src="<?php echo esc_url($uploads_url . '/official_vf6.webp'); ?>" alt="VinFast VF 6">
-                    </div>
-                    <span class="vf-mm-car-name">VF 6</span>
-                  </a>
-
-                  <a href="<?php echo esc_url(home_url('/product/vinfast-vf-mpv-7/')); ?>" class="vf-mm-car-card">
-                    <div class="vf-mm-car-img-box">
-                      <img src="<?php echo esc_url($uploads_url . '/official_mpv7.webp'); ?>" alt="VinFast MPV 7">
-                    </div>
-                    <span class="vf-mm-car-name">VF MPV 7</span>
-                  </a>
-
-                  <a href="<?php echo esc_url(home_url('/product/vinfast-vf-7/')); ?>" class="vf-mm-car-card">
-                    <div class="vf-mm-car-img-box">
-                      <img src="<?php echo esc_url($uploads_url . '/official_vf7.webp'); ?>" alt="VinFast VF 7">
-                    </div>
-                    <span class="vf-mm-car-name">VF 7</span>
-                  </a>
-
-                  <a href="<?php echo esc_url(home_url('/product/vinfast-vf-8/')); ?>" class="vf-mm-car-card">
-                    <div class="vf-mm-car-img-box">
-                      <img src="<?php echo esc_url($uploads_url . '/official_vf8.webp'); ?>" alt="VinFast VF 8">
-                    </div>
-                    <span class="vf-mm-car-name">VF 8</span>
-                  </a>
-
-                  <a href="<?php echo esc_url(home_url('/product/vinfast-vf-8-all-new/')); ?>" class="vf-mm-car-card">
-                    <div class="vf-mm-car-img-box">
-                      <img src="<?php echo esc_url($uploads_url . '/official_vf8_allnew.png'); ?>"
-                        alt="VinFast VF 8 The All New">
-                    </div>
-                    <span class="vf-mm-car-name">VF 8 The All New</span>
-                  </a>
-
-                  <a href="<?php echo esc_url(home_url('/product/vinfast-vf-9/')); ?>" class="vf-mm-car-card">
-                    <div class="vf-mm-car-img-box">
-                      <img src="<?php echo esc_url($uploads_url . '/official_vf9.webp'); ?>" alt="VinFast VF 9">
-                    </div>
-                    <span class="vf-mm-car-name">VF 9</span>
-                  </a>
-
-                  <a href="<?php echo esc_url(home_url('/product/vinfast-vf-wild/')); ?>" class="vf-mm-car-card">
-                    <div class="vf-mm-car-img-box">
-                      <img src="<?php echo esc_url($uploads_url . '/official_vfwild.webp'); ?>" alt="VinFast VF Wild">
-                    </div>
-                    <span class="vf-mm-car-name">VF Wild</span>
-                  </a>
-
+                  <?php foreach ($vf_menu_groups['personal'] as $vf_mcar) : ?>
+                    <a href="<?php echo esc_url($vf_mcar['url']); ?>" class="vf-mm-car-card">
+                      <div class="vf-mm-car-img-box">
+                        <?php if ($vf_mcar['image'] !== '') : ?>
+                          <img loading="lazy" decoding="async" src="<?php echo esc_url($vf_mcar['image']); ?>" alt="<?php echo esc_attr($vf_mcar['name']); ?>">
+                        <?php endif; ?>
+                      </div>
+                      <span class="vf-mm-car-name"><?php echo esc_html($vf_mcar['short_name']); ?></span>
+                    </a>
+                  <?php endforeach; ?>
                 </div>
               </div>
 
               <!-- TAB 2: XE DỊCH VỤ & THƯƠNG MẠI -->
               <div class="vf-mm-tab-content" id="vf-mm-tab-service">
                 <div class="vf-mm-cars-grid vf-mm-cars-grid-5">
-
-                  <a href="<?php echo esc_url(home_url('/product/vinfast-minio-green/')); ?>" class="vf-mm-car-card">
-                    <div class="vf-mm-car-img-box">
-                      <img src="<?php echo esc_url($uploads_url . '/official_minio.webp'); ?>" alt="Minio Green">
-                    </div>
-                    <span class="vf-mm-car-name">Minio Green</span>
-                  </a>
-
-                  <a href="<?php echo esc_url(home_url('/product/vinfast-herio-green/')); ?>" class="vf-mm-car-card">
-                    <div class="vf-mm-car-img-box">
-                      <img src="<?php echo esc_url($uploads_url . '/official_herio.png'); ?>" alt="Herio Green">
-                    </div>
-                    <span class="vf-mm-car-name">Herio Green</span>
-                  </a>
-
-                  <a href="<?php echo esc_url(home_url('/product/vinfast-nerio-green/')); ?>" class="vf-mm-car-card">
-                    <div class="vf-mm-car-img-box">
-                      <img src="<?php echo esc_url($uploads_url . '/official_nerio.webp'); ?>" alt="Nerio Green">
-                    </div>
-                    <span class="vf-mm-car-name">Nerio Green</span>
-                  </a>
-
-                  <a href="<?php echo esc_url(home_url('/product/vinfast-limo-green/')); ?>" class="vf-mm-car-card">
-                    <div class="vf-mm-car-img-box">
-                      <img src="<?php echo esc_url($uploads_url . '/official_limo.png'); ?>" alt="Limo Green">
-                    </div>
-                    <span class="vf-mm-car-name">Limo Green</span>
-                  </a>
-
-                  <a href="<?php echo esc_url(home_url('/product/vinfast-ec-van/')); ?>" class="vf-mm-car-card">
-                    <div class="vf-mm-car-img-box">
-                      <img src="<?php echo esc_url($uploads_url . '/official_ecvan.webp'); ?>" alt="EC Van">
-                    </div>
-                    <span class="vf-mm-car-name">EC Van</span>
-                  </a>
-
+                  <?php foreach ($vf_menu_groups['commercial'] as $vf_mcar) : ?>
+                    <a href="<?php echo esc_url($vf_mcar['url']); ?>" class="vf-mm-car-card">
+                      <div class="vf-mm-car-img-box">
+                        <?php if ($vf_mcar['image'] !== '') : ?>
+                          <img loading="lazy" decoding="async" src="<?php echo esc_url($vf_mcar['image']); ?>" alt="<?php echo esc_attr($vf_mcar['name']); ?>">
+                        <?php endif; ?>
+                      </div>
+                      <span class="vf-mm-car-name"><?php echo esc_html($vf_mcar['short_name']); ?></span>
+                    </a>
+                  <?php endforeach; ?>
                 </div>
               </div>
 
@@ -173,12 +86,13 @@ $uploads_url = content_url('/uploads/official_cars/common');
           </div>
         </li>
 
-        <!-- PHỤ KIỆN XE -->
+        <?php /* HIDDEN FOR MINH NGAN SCOPE: Phu kien xe
         <li class="menu-item"><a href="<?php echo esc_url(home_url('/phu-kien/')); ?>">Phụ kiện xe</a></li>
+        */ ?>
 
         <!-- DỊCH VỤ HẬU MÃI (KÈM MEGA MENU DỊCH VỤ) -->
         <li class="menu-item menu-item-has-children vf-megamenu-item vf-megamenu-service-item">
-          <a href="<?php echo esc_url(home_url('/dich-vu/')); ?>">Dịch vụ hậu mãi <span class="vf-dropdown-arrow">▾</span></a>
+          <a href="<?php echo esc_url(home_url('/dat-lich-dich-vu/')); ?>">Dịch vụ hậu mãi <span class="vf-dropdown-arrow">▾</span></a>
 
           <div class="vf-megamenu-dropdown vf-service-megamenu-dropdown">
             <div class="vf-megamenu-inner vf-service-megamenu-inner">
@@ -186,13 +100,13 @@ $uploads_url = content_url('/uploads/official_cars/common');
               <!-- CỘT 1: SIDEBAR TABS CHỌN LOẠI PHƯƠNG TIỆN -->
               <div class="vf-service-sidebar">
                 <button class="vf-service-tab-btn active" title="Dịch vụ Ô tô điện">
-                  <img src="<?php echo esc_url($uploads_url . '/official_vf8.webp'); ?>" alt="Ô tô điện">
+                  <img loading="lazy" decoding="async" src="<?php echo esc_url($uploads_url . '/official_vf8.webp'); ?>" alt="Ô tô điện">
                 </button>
                 <button class="vf-service-tab-btn" title="Xe thương mại / Limo">
-                  <img src="<?php echo esc_url($uploads_url . '/cutout_limo.png'); ?>" alt="Xe thương mại">
+                  <img loading="lazy" decoding="async" src="<?php echo esc_url($uploads_url . '/cutout_limo.png'); ?>" alt="Xe thương mại">
                 </button>
                 <button class="vf-service-tab-btn" title="Xe Buýt điện">
-                  <img src="<?php echo esc_url($uploads_url . '/cutout_minio.png'); ?>" alt="Xe Buýt">
+                  <img loading="lazy" decoding="async" src="<?php echo esc_url($uploads_url . '/cutout_minio.png'); ?>" alt="Xe Buýt">
                 </button>
               </div>
 
@@ -200,48 +114,24 @@ $uploads_url = content_url('/uploads/official_cars/common');
               <div class="vf-service-links-col">
                 <ul class="vf-service-links-list">
                   <li>
-                    <a href="<?php echo esc_url(home_url('/chinh-sach-bao-hanh/')); ?>">
-                      Chính sách bảo hành
+                    <a href="<?php echo esc_url(home_url('/dat-lich-dich-vu/')); ?>">
+                      Chính sách bảo hành 10 năm
                     </a>
                   </li>
                   <li>
-                    <a href="<?php echo esc_url(home_url('/dich-vu-bao-duong/')); ?>">
-                      Dịch vụ bảo dưỡng
-                    </a>
-                  </li>
-                  <li>
-                    <a href="<?php echo esc_url(home_url('/dich-vu-sua-chua/')); ?>">
-                      Dịch vụ sửa chữa
-                    </a>
-                  </li>
-                  <li>
-                    <a href="<?php echo esc_url(home_url('/thong-tin-cuu-ho/')); ?>">
-                      Thông tin cứu hộ
+                    <a href="<?php echo esc_url(home_url('/dat-lich-dich-vu/')); ?>">
+                      Đặt lịch bảo dưỡng 4 bước
                     </a>
                   </li>
                 </ul>
               </div>
 
-              <!-- CỘT 3: 3 THẺ HÌNH ẢNH HÀNH ĐỘNG NỔI BẬT -->
+              <!-- CỘT 3: THẺ HÌNH ẢNH HÀNH ĐỘNG NỔI BẬT -->
               <div class="vf-service-cards-col">
                 <a href="<?php echo esc_url(home_url('/dat-lich-dich-vu/')); ?>" class="vf-service-card">
-                  <img src="<?php echo esc_url($uploads_url . '/service_booking_banner.png'); ?>" alt="ĐẶT LỊCH DỊCH VỤ">
+                  <img loading="lazy" decoding="async" src="<?php echo esc_url($uploads_url . '/service_booking_banner.png'); ?>" alt="ĐẶT LỊCH DỊCH VỤ">
                   <div class="vf-service-card-overlay">
                     <span>ĐẶT LỊCH DỊCH VỤ</span>
-                  </div>
-                </a>
-
-                <a href="<?php echo esc_url(home_url('/tim-kiem-showroom-tram-sac/')); ?>" class="vf-service-card">
-                  <img src="<?php echo esc_url($uploads_url . '/service_workshop_banner.png'); ?>" alt="TRA CỨU XƯỞNG DỊCH VỤ">
-                  <div class="vf-service-card-overlay">
-                    <span>TRA CỨU XƯỞNG DỊCH VỤ</span>
-                  </div>
-                </a>
-
-                <a href="<?php echo esc_url(home_url('/chinh-sach-bao-hanh/#warranty-book-dropdown')); ?>" class="vf-service-card">
-                  <img src="<?php echo esc_url($uploads_url . '/service_manual_banner.png'); ?>" alt="TRA CỨU TÀI LIỆU HƯỚNG DẪN">
-                  <div class="vf-service-card-overlay">
-                    <span>TRA CỨU TÀI LIỆU HƯỚNG DẪN</span>
                   </div>
                 </a>
               </div>
@@ -250,13 +140,17 @@ $uploads_url = content_url('/uploads/official_cars/common');
           </div>
         </li>
 
+        <?php /* HIDDEN FOR MINH NGAN SCOPE: Pin va tram sac
         <li class="menu-item"><a href="<?php echo esc_url(home_url('/pin-va-tram-sac/')); ?>">Pin và trạm sạc</a></li>
+        */ ?>
 
         <!-- DỰ TOÁN & TRẢ GÓP -->
         <li class="menu-item"><a href="<?php echo esc_url(home_url('/du-toan-chi-phi/')); ?>">Dự toán & Trả góp</a></li>
 
+        <?php /* HIDDEN FOR MINH NGAN SCOPE: So sanh xe
         <!-- SO SÁNH XE -->
         <li class="menu-item"><a href="<?php echo esc_url(home_url('/so-sanh-xe/')); ?>">So sánh xe</a></li>
+        */ ?>
 
         <!-- BÁO GIÁ LĂN BÁNH -->
         <li class="menu-item"><a href="<?php echo esc_url(home_url('/bao-gia-lan-banh/')); ?>">Báo giá lăn bánh</a></li>
@@ -348,17 +242,9 @@ $uploads_url = content_url('/uploads/official_cars/common');
               </button>
             </div>
             <ul class="vf-submenu-sub">
-              <li><a href="<?php echo esc_url(home_url('/product/vinfast-vf-2/')); ?>">VinFast VF 2</a></li>
-              <li><a href="<?php echo esc_url(home_url('/product/vinfast-vf-3/')); ?>">VinFast VF 3</a></li>
-              <li><a href="<?php echo esc_url(home_url('/product/vinfast-vf-5/')); ?>">VinFast VF 5</a></li>
-              <li><a href="<?php echo esc_url(home_url('/product/vinfast-vf-6/')); ?>">VinFast VF 6</a></li>
-              <li><a href="<?php echo esc_url(home_url('/product/vinfast-vf-mpv-7/')); ?>">VinFast VF MPV 7</a></li>
-              <li><a href="<?php echo esc_url(home_url('/product/vinfast-vf-7/')); ?>">VinFast VF 7</a></li>
-              <li><a href="<?php echo esc_url(home_url('/product/vinfast-vf-8/')); ?>">VinFast VF 8</a></li>
-              <li><a href="<?php echo esc_url(home_url('/product/vinfast-vf-8-all-new/')); ?>">VinFast VF 8 The All
-                  New</a></li>
-              <li><a href="<?php echo esc_url(home_url('/product/vinfast-vf-9/')); ?>">VinFast VF 9</a></li>
-              <li><a href="<?php echo esc_url(home_url('/product/vinfast-vf-wild/')); ?>">VinFast VF Wild</a></li>
+              <?php foreach ($vf_menu_groups['personal'] as $vf_mcar) : ?>
+                <li><a href="<?php echo esc_url($vf_mcar['url']); ?>"><?php echo esc_html($vf_mcar['name']); ?></a></li>
+              <?php endforeach; ?>
             </ul>
           </li>
           <li class="vf-has-child-level2">
@@ -371,25 +257,24 @@ $uploads_url = content_url('/uploads/official_cars/common');
               </button>
             </div>
             <ul class="vf-submenu-sub">
-              <li><a href="<?php echo esc_url(home_url('/product/vinfast-minio-green/')); ?>">Minio Green</a></li>
-              <li><a href="<?php echo esc_url(home_url('/product/vinfast-herio-green/')); ?>">Herio Green</a></li>
-              <li><a href="<?php echo esc_url(home_url('/product/vinfast-nerio-green/')); ?>">Nerio Green</a></li>
-              <li><a href="<?php echo esc_url(home_url('/product/vinfast-limo-green/')); ?>">Limo Green</a></li>
-              <li><a href="<?php echo esc_url(home_url('/product/vinfast-ec-van/')); ?>">EC Van</a></li>
+              <?php foreach ($vf_menu_groups['commercial'] as $vf_mcar) : ?>
+                <li><a href="<?php echo esc_url($vf_mcar['url']); ?>"><?php echo esc_html($vf_mcar['name']); ?></a></li>
+              <?php endforeach; ?>
             </ul>
           </li>
         </ul>
       </li>
 
-      <!-- PHỤ KIỆN XE -->
+      <?php /* HIDDEN FOR MINH NGAN SCOPE: Phu kien xe
       <li>
         <a href="<?php echo esc_url(home_url('/phu-kien/')); ?>">PHỤ KIỆN XE</a>
       </li>
+      */ ?>
 
       <!-- DỊCH VỤ HẬU MÃI -->
       <li class="vf-has-child">
         <div class="vf-menu-item-head">
-          <a href="<?php echo esc_url(home_url('/dich-vu/')); ?>">DỊCH VỤ HẬU MÃI</a>
+          <a href="<?php echo esc_url(home_url('/dat-lich-dich-vu/')); ?>">DỊCH VỤ HẬU MÃI</a>
           <button class="vf-submenu-toggle" onclick="vfToggleSubmenu(this)" aria-label="Mở dịch vụ hậu mãi">
             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5">
               <polyline points="6 9 12 15 18 9"></polyline>
@@ -397,30 +282,27 @@ $uploads_url = content_url('/uploads/official_cars/common');
           </button>
         </div>
         <ul class="vf-submenu">
-          <li><a href="<?php echo esc_url(home_url('/chinh-sach-bao-hanh/')); ?>">Chính sách bảo hành</a></li>
-          <li><a href="<?php echo esc_url(home_url('/dich-vu-bao-duong/')); ?>">Dịch vụ bảo dưỡng</a></li>
-          <li><a href="<?php echo esc_url(home_url('/dich-vu-sua-chua/')); ?>">Dịch vụ sửa chữa</a></li>
-          <li><a href="<?php echo esc_url(home_url('/thong-tin-cuu-ho/')); ?>">Thông tin cứu hộ</a></li>
-          <li><a href="<?php echo esc_url(home_url('/dat-lich-dich-vu/')); ?>">Đặt lịch dịch vụ</a></li>
-          <li><a href="<?php echo esc_url(home_url('/tim-kiem-showroom-tram-sac/')); ?>">Tra cứu xưởng dịch vụ</a></li>
-          <li><a href="<?php echo esc_url(home_url('/chinh-sach-bao-hanh/#warranty-book-dropdown')); ?>">Tra cứu tài liệu hướng dẫn</a></li>
+          <li><a href="<?php echo esc_url(home_url('/dat-lich-dich-vu/')); ?>">Chính sách bảo hành 10 năm</a></li>
+          <li><a href="<?php echo esc_url(home_url('/dat-lich-dich-vu/')); ?>">Đặt lịch bảo dưỡng 4 bước</a></li>
         </ul>
       </li>
 
-      <!-- PIN VÀ TRẠM SẠC -->
+      <?php /* HIDDEN FOR MINH NGAN SCOPE: Pin va tram sac
       <li>
         <a href="<?php echo esc_url(home_url('/pin-va-tram-sac/')); ?>">PIN VÀ TRẠM SẠC</a>
       </li>
+      */ ?>
 
       <!-- DỰ TOÁN & TRẢ GÓP -->
       <li>
         <a href="<?php echo esc_url(home_url('/du-toan-chi-phi/')); ?>">DỰ TOÁN & TRẢ GÓP</a>
       </li>
 
-      <!-- SO SÁNH XE -->
+      <?php /* HIDDEN FOR MINH NGAN SCOPE: So sanh xe
       <li>
         <a href="<?php echo esc_url(home_url('/so-sanh-xe/')); ?>">SO SÁNH XE</a>
       </li>
+      */ ?>
 
       <!-- BÁO GIÁ LĂN BÁNH -->
       <li>

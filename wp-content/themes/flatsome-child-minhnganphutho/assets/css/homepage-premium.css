@@ -47,11 +47,7 @@
 .homepage-premium-wrapper,
 .homepage-premium-wrapper *,
 .homepage-premium-wrapper *::before,
-.homepage-premium-wrapper *::after,
-.sticky-mobile-bar,
-.sticky-mobile-bar *,
-.floating-hotline-zalo,
-.floating-hotline-zalo * {
+.homepage-premium-wrapper *::after {
   box-sizing: border-box;
 }
 
@@ -1578,153 +1574,6 @@ body.page-template-page-home {
 }
 
 /* ==========================================================================
-   STICKY QUICK ACTION BAR (MOBILE < 768px — 3 NÚT CHUẨN)
-   ========================================================================== */
-.sticky-mobile-bar {
-  display: none;
-  position: fixed;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  width: 100%;
-  background: rgba(255, 255, 255, 0.98);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border-top: 1px solid var(--border-color);
-  box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.08);
-  z-index: 99999;
-  padding-bottom: env(safe-area-inset-bottom, 0px);
-}
-
-.mobile-bar-inner {
-  display: grid;
-  grid-template-columns: 1fr 1fr 1.35fr;
-  align-items: center;
-  height: 60px;
-  padding: 0 10px;
-  gap: 8px;
-  max-width: 480px;
-  margin: 0 auto;
-}
-
-.bar-btn {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  height: 46px;
-  border-radius: var(--radius-sm);
-  color: var(--text-primary);
-  text-decoration: none;
-  font-size: 11px;
-  font-weight: 600;
-  gap: 2px;
-  transition: var(--transition-fast);
-}
-
-.bar-btn-primary {
-  background-color: var(--accent-blue) !important;
-  color: #FFFFFF !important;
-  font-size: 12.5px !important;
-  font-weight: 700 !important;
-  box-shadow: 0 4px 14px rgba(37, 99, 235, 0.35) !important;
-  flex-direction: row !important;
-  gap: 6px !important;
-}
-
-/* ==========================================================================
-   FLOATING HOTLINE & ZALO BUTTONS
-   ========================================================================== */
-.floating-hotline-zalo {
-  position: fixed;
-  bottom: 30px;
-  right: 24px;
-  z-index: 99998;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.float-circle-btn {
-  width: 50px;
-  height: 50px;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #fff;
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.2);
-  transition: transform var(--transition-fast);
-}
-
-.float-circle-btn:hover {
-  transform: scale(1.08);
-}
-
-.float-zalo {
-  background: linear-gradient(135deg, #0088FF 0%, #0052CC 100%);
-}
-
-.float-phone {
-  background: linear-gradient(135deg, #EF4444 0%, #DC2626 100%);
-}
-
-/* ==========================================================================
-   PROMO POPUP
-   ========================================================================== */
-.promo-popup-backdrop {
-  position: fixed;
-  inset: 0;
-  background: rgba(17, 24, 39, 0.45);
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
-  z-index: 999999;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 16px;
-  opacity: 0;
-  visibility: hidden;
-  transition: var(--transition-smooth);
-}
-
-.promo-popup-backdrop.active {
-  opacity: 1;
-  visibility: visible;
-}
-
-.promo-popup-card {
-  background: #FFFFFF;
-  border-radius: var(--radius-md);
-  padding: 32px 28px;
-  max-width: 440px;
-  width: 100%;
-  position: relative;
-  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.15);
-  border: 1px solid var(--border-color);
-}
-
-.popup-close-x {
-  position: absolute;
-  top: 14px;
-  right: 14px;
-  width: 32px;
-  height: 32px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 22px;
-  color: var(--text-muted);
-  cursor: pointer;
-  border-radius: 50%;
-}
-
-.popup-close-x:hover {
-  background: var(--bg-secondary);
-  color: var(--text-primary);
-}
-
-/* ==========================================================================
    RESPONSIVE MEDIA QUERIES (TABLET & MOBILE OPTIMIZATIONS)
    ========================================================================== */
 
@@ -1766,32 +1615,6 @@ body.page-template-page-home {
     --gutter: 16px;
     --section-spacing-desktop: 48px;
     --section-spacing-mobile: 44px;
-  }
-
-  /* Padding chống che footer bởi sticky bar */
-  .site-footer {
-    padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px)) !important;
-  }
-
-  /* Sticky Bar xuất hiện */
-  .sticky-mobile-bar {
-    display: block;
-  }
-
-  /* Floating Zalo gọn phía trên Sticky bar */
-  .floating-hotline-zalo {
-    bottom: calc(72px + env(safe-area-inset-bottom, 0px));
-    right: 14px;
-    gap: 8px;
-  }
-
-  .float-circle-btn {
-    width: 44px;
-    height: 44px;
-  }
-
-  .float-phone {
-    display: none; /* Đã có nút Gọi ngay trên sticky bar */
   }
 
   /* HERO MOBILE REDESIGN (Theo thứ tự chỉ đạo Task HOME-02.1) */
@@ -2125,13 +1948,6 @@ body.page-template-page-home {
     width: 100%;
   }
 
-  .bar-btn {
-    font-size: 10px;
-  }
-
-  .bar-btn-primary {
-    font-size: 11px !important;
-  }
 }
 
 /* Header Responsive Protection for Intermediate Desktop/Tablet Screens (850px - 1100px) */

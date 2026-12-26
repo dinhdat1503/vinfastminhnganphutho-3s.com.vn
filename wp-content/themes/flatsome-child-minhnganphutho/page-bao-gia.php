@@ -1,5 +1,5 @@
 <?php
-/* Template Name: Yêu cầu báo giá VinFast Vĩnh Phúc */
+/* Template Name: Yêu cầu báo giá VinFast Minh Ngân Phú Thọ */
 get_header(); 
 $uploads_url = content_url('/uploads/official_cars/common/');
 ?>
@@ -103,9 +103,10 @@ $uploads_url = content_url('/uploads/official_cars/common/');
   <div class="vf-quote-hero">
     <div class="vf-quote-hero-inner">
       <span class="vf-quote-badge">⚡ BẢO HÀNH CHÍNH HÃNG 10-12 NĂM</span>
-      <h1 class="vf-quote-title">YÊU CẦU BÁO GIÁ XE VINFAST VĨNH PHÚC</h1>
+      <?php $mn_d = function_exists('vfvp_get_dealer_profile') ? vfvp_get_dealer_profile() : ['name' => 'VinFast Minh Ngân Phú Thọ 3S']; ?>
+      <h1 class="vf-quote-title">YÊU CẦU BÁO GIÁ XE <?php echo esc_html(mb_strtoupper((string) ($mn_d['name'] ?? 'VinFast Minh Ngân Phú Thọ'), 'UTF-8')); ?></h1>
       <p class="vf-quote-subtitle">
-        Nhận bảng tính chi phí lăn bánh chi tiết, chương trình ưu đãi mới nhất và chính sách trả góp ngân hàng từ Đại lý VinFast Vĩnh Phúc.
+        Nhận bảng tính chi phí lăn bánh chi tiết, chương trình ưu đãi mới nhất và chính sách trả góp ngân hàng từ Đại lý <?php echo esc_html($mn_d['name']); ?>.
       </p>
     </div>
   </div>
@@ -115,7 +116,7 @@ $uploads_url = content_url('/uploads/official_cars/common/');
     <div class="vf-quote-card">
       <div class="vf-quote-head">
         <h2>ĐIỀN THÔNG TIN NHẬN BÁO GIÁ LĂN BÁNH</h2>
-        <p>Chuyên viên VinFast Vĩnh Phúc sẽ gửi bảng giá và liên hệ tư vấn trực tiếp trong 5-10 phút.</p>
+        <p>Chuyên viên <?php echo esc_html($mn_d['name']); ?> sẽ gửi bảng giá và liên hệ tư vấn trực tiếp trong 5-10 phút.</p>
       </div>
 
       <?php echo vfvp_render_lead_form(); ?>

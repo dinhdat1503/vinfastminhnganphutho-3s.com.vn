@@ -1,0 +1,141 @@
+.vf-b-wizard {
+  --booking-blue: #2563eb;
+  --booking-ink: #0f172a;
+  --booking-line: #e2e8f0;
+}
+
+.vf-b-wizard [hidden] { display: none !important; }
+.vf-b-wizard .vf-b-container { max-width: 808px !important; }
+.vf-b-wizard .vf-b-main-title { text-transform: none !important; }
+
+.vf-b-card, .vf-b-warranty {
+  min-width: 0;
+  margin-bottom: 20px;
+  padding: clamp(16px, 5vw, 32px);
+  border: 1px solid var(--booking-line);
+  border-radius: 16px;
+  background: #fff;
+}
+
+.vf-b-wizard .vf-b-block { gap: 16px !important; }
+.vf-b-block + .vf-b-block:not([hidden]) { margin-top: 24px; }
+.vf-b-block[hidden] + .vf-b-block { margin-top: 0 !important; }
+
+.vf-b-block h2, .vf-b-warranty h2 {
+  margin: 0;
+  color: var(--booking-ink);
+  font-size: clamp(1.125rem, 4vw, 1.375rem);
+}
+
+.vf-b-progress {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0 0 24px;
+  padding: 0;
+  list-style: none;
+}
+
+.vf-b-progress li {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  padding: 8px 6px;
+  border-bottom: 2px solid var(--booking-line);
+  font-size: 0.875rem;
+  line-height: 1.25;
+  color: #475569;
+}
+
+.vf-b-progress li[aria-current="step"] {
+  border-color: var(--booking-blue);
+  color: #1d4ed8;
+  font-weight: 700;
+}
+
+.vf-b-progress span {
+  display: grid;
+  flex: 0 0 1.5rem;
+  height: 1.5rem;
+  place-items: center;
+  border-radius: 50%;
+  background: #f1f5f9;
+}
+
+.vf-b-progress li[aria-current="step"] span { background: var(--booking-blue); color: #fff; }
+
+.vf-b-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.vf-b-wizard .vf-b-field { min-width: 0; margin: 0; padding: 0; border: 0; }
+.vf-b-field legend { margin-bottom: 6px; color: #334155; font-size: 0.9rem; font-weight: 600; }
+.vf-b-wizard .vf-b-field :is(input, select, textarea) { min-width: 0; max-width: 100%; margin: 0 !important; }
+.vf-b-wizard .vf-b-field select { appearance: auto; }
+.vf-b-wizard .vf-b-field input:is([type="date"], [type="time"]) { box-sizing: border-box; }
+.vf-b-wizard .vf-b-field [aria-invalid="true"] { border-color: #b91c1c !important; }
+
+.vf-b-wizard .vf-b-choice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.vf-b-choice input[type="checkbox"] { flex: 0 0 18px; height: 18px; accent-color: var(--booking-blue); }
+.vf-b-help, .vf-b-error, .vf-b-warranty p { margin: 0; }
+.vf-b-help { color: #475569; font-size: 0.875rem; }
+.vf-b-error { color: #991b1b; font-size: 0.875rem; }
+.vf-b-privacy, .vf-b-warranty a, .vf-b-restart { color: #1d4ed8; text-decoration: underline; }
+
+.vf-b-review {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 4px 14px;
+  margin: 0;
+  padding: 12px;
+  border-radius: 8px;
+  background: #eff6ff;
+  font-size: 0.875rem;
+}
+
+.vf-b-review dt { font-weight: 600; }
+.vf-b-review dd { margin: 0; }
+
+.vf-b-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 24px; }
+.vf-b-wizard .vf-b-actions button {
+  min-height: 44px;
+  margin: 0;
+  padding: 0 16px;
+  border: 1px solid var(--booking-blue);
+  border-radius: 8px;
+  color: #fff;
+  background: var(--booking-blue);
+  text-transform: none;
+}
+.vf-b-wizard .vf-b-actions .vf-b-back { color: #1d4ed8; background: #fff; }
+.vf-b-wizard :is(button, a, input):focus-visible { outline: 2px solid #1d4ed8; outline-offset: 3px; }
+.vf-b-wizard :is(h2, .vf-b-status, input, select, textarea) { scroll-margin: 115px 0 104px; }
+
+.vf-b-status:not(:empty) {
+  margin-bottom: 16px;
+  padding: 12px 16px;
+  border-radius: 8px;
+  background: #eff6ff;
+  color: #1e3a8a;
+}
+.vf-b-status.is-error { background: #fef2f2; color: #991b1b; }
+.vf-b-status.is-success { background: #f0fdf4; color: #166534; }
+.vf-b-warranty { display: grid; gap: 6px; background: #f8fafc; }
+
+@media (max-width: 600px) {
+  .vf-b-wizard .vf-b-container { padding: 0 12px !important; }
+  .vf-b-wizard .vf-b-main-title { margin-bottom: 20px !important; }
+  .vf-b-progress { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .vf-b-fields { grid-template-columns: minmax(0, 1fr); }
+  .vf-b-wizard .vf-b-field :is(input:not([type="checkbox"]), select, textarea) { font-size: 16px !important; }
+}

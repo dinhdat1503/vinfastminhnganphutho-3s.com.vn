@@ -19,6 +19,20 @@ if (!did_action('get_header')) {
 }
 
 $uploads_url = content_url('/uploads/official_cars/mpv7');
+$vf_product_id = (int) ($vf_product_context['post_id'] ?? get_the_ID());
+$vf_dyn_cfg = function_exists('vfvp_build_dynamic_product_config')
+    ? vfvp_build_dynamic_product_config($vf_product_id, [
+        'main_price_id'      => 'mpv7DynamicPrice',
+        'subnav_price_id'    => 'subnav-price-display-mpv7',
+        'battery_thue_label' => 'Thuê Pin Hàng Tháng',
+        'model_param'        => 'mpv7',
+    ])
+    : ['variants' => [], 'has_battery_purchase' => false, 'default_variant_id' => '', 'default_battery' => 'thue', 'initial_price' => 'Liên hệ nhận báo giá', 'main_price_id' => 'mpv7DynamicPrice', 'subnav_price_id' => 'subnav-price-display-mpv7', 'model_param' => 'mpv7'];
+$vf_tpl_ctx        = $vf_dyn_cfg;
+$start_price       = $vf_dyn_cfg['initial_price'];
+$vf2_initial_price = $vf_dyn_cfg['initial_price'];
+$vf5_initial_price = $vf_dyn_cfg['initial_price'];
+$vf6_initial_price = $vf_dyn_cfg['initial_price'];
 ?>
 
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.css" />
@@ -780,7 +794,7 @@ $uploads_url = content_url('/uploads/official_cars/mpv7');
 <!-- Sticky Subnav Bar -->
 <div class="vf-subnav" id="mpv7StickySubnav">
   <div class="vf-subnav-inner">
-    <div class="vf-subnav-title">VinFast MPV 7</div>
+    <div class="vf-subnav-title"><?php echo esc_html($vf_product_context['name'] ?? 'VinFast MPV 7'); ?></div>
     <ul class="vf-subnav-links">
       <li><a href="#tong-quan" class="active">Tổng quan</a></li>
       <li><a href="#tinh-nang">Tính năng dịch vụ</a></li>
@@ -791,9 +805,9 @@ $uploads_url = content_url('/uploads/official_cars/mpv7');
     <div class="vf-subnav-actions">
       <div class="vf-subnav-price-wrap">
         <span class="vf-subnav-price-label" style="font-size:11px; color:#64748B;">Giá niêm yết từ</span>
-        <span class="vf-subnav-price-val" id="subnav-price-display-mpv7">750.000.000 VNĐ</span>
+        <span class="vf-subnav-price-val" id="subnav-price-display-mpv7"><?php echo esc_html($vf_tpl_ctx['initial_price']); ?></span>
       </div>
-      <a href="<?php echo esc_url(home_url('/dat-coc-xe/?car=mpv7')); ?>" class="vf-btn vf-btn-primary">ĐẶT CỌC NGAY</a>
+      <a href="<?php echo esc_url(home_url('/bao-gia-lan-banh/')); ?>" class="vf-btn vf-btn-primary" onclick="if(typeof vfOpenQuoteModal==='function'){vfOpenQuoteModal('VinFast VF MPV 7');return false;}">NHẬN BÁO GIÁ</a>
     </div>
   </div>
 </div>
@@ -810,7 +824,7 @@ $uploads_url = content_url('/uploads/official_cars/mpv7');
       và chạy dịch vụ du lịch chở khách với chi phí nhiên liệu tối tiết kiệm.</p>
     <div style="display: flex; gap: 16px;">
       <a href="#configurator" class="vf-btn vf-btn-primary">TÙY CHỈNH CẤU HÌNH XE</a>
-      <a href="<?php echo esc_url(home_url('/du-toan/')); ?>" class="vf-btn vf-btn-outline"
+      <a href="<?php echo esc_url(home_url('/du-toan-chi-phi/')); ?>" class="vf-btn vf-btn-outline"
         style="color:#fff; border-color:#fff;">DỰ TOÁN TRẢ GÓP</a>
     </div>
   </div>
@@ -856,17 +870,7 @@ $uploads_url = content_url('/uploads/official_cars/mpv7');
 
         <!-- Chọn Phiên Bản & Pin -->
         <div>
-          <div class="vf9-option-group-title">Phiên bản trang bị:</div>
-          <div class="vf9-toggle-group" style="margin-bottom: 16px;">
-            <button class="vf9-toggle-btn active" onclick="setMPV7Version('eco', this)">MPV 7 Eco (7 Chỗ)</button>
-            <button class="vf9-toggle-btn" onclick="setMPV7Version('plus', this)">MPV 7 Plus (7 Chỗ Cao Cấp)</button>
-          </div>
-
-          <div class="vf9-option-group-title">Hình thức sở hữu Pin:</div>
-          <div class="vf9-toggle-group">
-            <button class="vf9-toggle-btn active" onclick="setMPV7Battery('thue', this)">Thuê Pin Hàng Tháng</button>
-            <button class="vf9-toggle-btn" onclick="setMPV7Battery('mua', this)">Mua Đứt Pin</button>
-          </div>
+          <?php if (function_exists('vfvp_render_dynamic_variant_controls')) { vfvp_render_dynamic_variant_controls($vf_dyn_cfg); } ?>
         </div>
 
       </div>
@@ -875,11 +879,11 @@ $uploads_url = content_url('/uploads/official_cars/mpv7');
       <div class="vf9-config-price-bar">
         <div>
           <div class="vf9-sec-label" style="margin: 0;">Giá niêm yết xe (Đã bao gồm VAT):</div>
-          <div class="vf9-price-amount" id="mpv7DynamicPrice">750.000.000 VNĐ</div>
+          <div class="vf9-price-amount" id="mpv7DynamicPrice"><?php echo esc_html($vf_tpl_ctx['initial_price']); ?></div>
           <div style="font-size: 12px; color: #64748B;">*Miễn 100% lệ phí trước bạ xe điện 7 chỗ</div>
         </div>
         <div style="display: flex; gap: 12px;">
-          <a href="<?php echo esc_url(home_url('/du-toan/')); ?>" class="vf-btn vf-btn-outline">DỰ TOÁN CHI
+          <a href="<?php echo esc_url(home_url('/du-toan-chi-phi/')); ?>" class="vf-btn vf-btn-outline">DỰ TOÁN CHI
             PHÍ</a>
           <button class="vf-btn vf-btn-primary" onclick="if(typeof vfOpenQuoteModal==='function'){vfOpenQuoteModal('VinFast VF MPV 7')}else{alert('Đã gửi yêu cầu tư vấn xe VinFast MPV 7!')}">ĐẶT MUA XE 7
             CHỖ</button>
@@ -1058,7 +1062,7 @@ $uploads_url = content_url('/uploads/official_cars/mpv7');
 
             <div class="vf-result-cta">
               <a href="<?php echo esc_url(home_url('/dang-ky-lai-thu/')); ?>" class="btn-laithu">🚗 Đặt Lịch Lái Thử</a>
-              <a href="<?php echo esc_url(home_url('/du-toan/')); ?>" class="btn-dutoan">📊 Dự Toán Trả Góp</a>
+              <a href="<?php echo esc_url(home_url('/du-toan-chi-phi/')); ?>" class="btn-dutoan">📊 Dự Toán Trả Góp</a>
             </div>
           </div>
         </div>
@@ -1122,33 +1126,7 @@ $uploads_url = content_url('/uploads/official_cars/mpv7');
 <script>
   AOS.init({ duration: 800, once: true });
 
-  const mpv7Prices = {
-    eco: { thue: '750.000.000 VNĐ', mua: '785.000.000 VNĐ' },
-    plus: { thue: '765.000.000 VNĐ', mua: '875.000.000 VNĐ' }
-  };
-
-  let currentMPV7Version = 'eco';
-  let currentMPV7Battery = 'thue';
-
-  function updateMPV7Price() {
-    const priceText = mpv7Prices[currentMPV7Version][currentMPV7Battery];
-    document.getElementById('mpv7DynamicPrice').textContent = priceText;
-    document.getElementById('subnav-price-display-mpv7').textContent = priceText;
-  }
-
-  function setMPV7Version(ver, btn) {
-    currentMPV7Version = ver;
-    btn.parentNode.querySelectorAll('.vf9-toggle-btn').forEach(b => b.classList.remove('active'));
-    btn.classList.add('active');
-    updateMPV7Price();
-  }
-
-  function setMPV7Battery(bat, btn) {
-    currentMPV7Battery = bat;
-    btn.parentNode.querySelectorAll('.vf9-toggle-btn').forEach(b => b.classList.remove('active'));
-    btn.classList.add('active');
-    updateMPV7Price();
-  }
+  // Giá & phiên bản được điều khiển động bởi vfvp_render_dynamic_variant_controls()
 
   document.querySelectorAll('.vf9-color-dot').forEach(dot => {
     dot.addEventListener('click', function () {
@@ -1169,28 +1147,6 @@ $uploads_url = content_url('/uploads/official_cars/mpv7');
     });
   });
 
-  window.addEventListener('scroll', function () {
-    const subnav = document.getElementById('mpv7StickySubnav');
-    if (window.scrollY > 100) {
-      subnav.classList.add('active');
-      document.body.classList.add('vf-hide-main-header');
-      var _hdr = document.getElementById('header');
-      var _hdrW = document.querySelector('.header-wrapper');
-      var _hdrM = document.querySelector('.header-main');
-      if (_hdr) _hdr.style.setProperty('display', 'none', 'important');
-      if (_hdrW) _hdrW.style.setProperty('display', 'none', 'important');
-      if (_hdrM) _hdrM.style.setProperty('display', 'none', 'important');
-    } else {
-      subnav.classList.remove('active');
-      document.body.classList.remove('vf-hide-main-header');
-      var _hdr = document.getElementById('header');
-      var _hdrW = document.querySelector('.header-wrapper');
-      var _hdrM = document.querySelector('.header-main');
-      if (_hdr) _hdr.style.removeProperty('display');
-      if (_hdrW) _hdrW.style.removeProperty('display');
-      if (_hdrM) _hdrM.style.removeProperty('display');
-    }
-  });
 
   (function () {
     var MPV7_KWH_PER_100KM = 16.5;
@@ -1241,7 +1197,8 @@ $uploads_url = content_url('/uploads/official_cars/mpv7');
     if (colorEl) {
       color = colorEl.textContent.replace(/^[^:]*:\s*/, '').trim();
     }
-    var url = '<?php echo esc_url(home_url('/dat-coc-xe/')); ?>?car=' + encodeURIComponent(slug);
+    if (typeof vfOpenQuoteModal === 'function') { vfOpenQuoteModal('VinFast VF MPV 7'); return; }
+    var url = '<?php echo esc_url(home_url('/bao-gia-lan-banh/')); ?>?car=' + encodeURIComponent(slug);
     if (color) url += '&color=' + encodeURIComponent(color);
     window.location.href = url;
   }

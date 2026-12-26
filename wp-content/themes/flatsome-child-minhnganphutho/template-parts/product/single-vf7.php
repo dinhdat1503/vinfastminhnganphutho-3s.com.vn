@@ -19,9 +19,70 @@ if (!did_action('get_header')) {
 }
 
 $uploads_url = content_url('/uploads/official_cars/vf7');
+$vf7_assets_url = get_stylesheet_directory_uri() . '/assets/images/vinfast-cars/vf7';
+$estimate_url = home_url('/du-toan-chi-phi/?model=vf7');
+$test_drive_url = home_url('/dang-ky-lai-thu/?model=vf%207');
+
+// Data Layer: Nguon du lieu xe & bieu gia chinh thuc tu VF_Vehicle_Repository
+$vf_product_id = (int) ($vf_product_context['post_id'] ?? 0);
+$car_data    = class_exists('VF_Vehicle_Repository') ? VF_Vehicle_Repository::get_car($vf_product_id) : null;
+$vf7_shared_specs = $car_data['vf7_shared_specs'] ?? vf_get_vf7_shared_specs($vf_product_id);
+$vf7_awd_range = vf_format_vf7_number($vf7_shared_specs['plus_awd_range_km']);
+$vf7_awd_power = vf_format_vf7_number($vf7_shared_specs['plus_awd_power_kw']);
+$vf7_awd_battery = vf_format_vf7_number($vf7_shared_specs['plus_awd_usable_battery_kwh']);
+$vf7_range_by_version = sprintf(
+  '%s km (Eco và Eco HUD) / %s km (Plus) / %s km (Plus AWD)',
+  vf_format_vf7_number($vf7_shared_specs['eco_range_km']),
+  vf_format_vf7_number($vf7_shared_specs['plus_range_km']),
+  $vf7_awd_range
+);
+$vf7_power_by_version = sprintf(
+  '%s kW (Eco) / %s kW (Plus) / %s kW (Plus AWD), tương đương khoảng %d / %d / %d hp',
+  vf_format_vf7_number($vf7_shared_specs['eco_power_kw']),
+  vf_format_vf7_number($vf7_shared_specs['plus_power_kw']),
+  $vf7_awd_power,
+  vf_vf7_power_hp($vf7_shared_specs['eco_power_kw']),
+  vf_vf7_power_hp($vf7_shared_specs['plus_power_kw']),
+  vf_vf7_power_hp($vf7_shared_specs['plus_awd_power_kw'])
+);
+$vf7_plus_battery = vf_format_vf7_number($vf7_shared_specs['plus_usable_battery_kwh']);
+$vf7_battery_by_version = vf_format_vf7_number($vf7_shared_specs['eco_usable_battery_kwh']) . ' kWh (Eco) / '
+  . $vf7_plus_battery . ' kWh ' . ($vf7_plus_battery === $vf7_awd_battery
+    ? '(Plus, Plus AWD)'
+    : '(Plus) / ' . $vf7_awd_battery . ' kWh (Plus AWD)');
+$vf7_ac_by_version = vf_format_vf7_spec_by_version(vf_vf7_spec_by_version($vf7_shared_specs, 'ac_charge_kw'), 'kW');
+$vf7_dc_by_version = vf_format_vf7_spec_by_version(vf_vf7_spec_by_version($vf7_shared_specs, 'dc_charge_kw'), 'kW');
+$vf7_fast_charge_by_version = vf_format_vf7_spec_by_version(vf_vf7_spec_by_version($vf7_shared_specs, 'fast_charge_minutes'), 'phút');
+$brochure_url = esc_url($car_data['brochure_url'] ?? '', ['http', 'https']);
+$vf_dyn_cfg = function_exists('vfvp_build_dynamic_product_config')
+    ? vfvp_build_dynamic_product_config($vf_product_id, [
+        'main_price_id'      => 'vf7DynamicPrice',
+        'subnav_price_id'    => 'subnav-price-display-vf7',
+        'battery_thue_label' => 'Thuê Pin Hàng Tháng',
+        'model_param'        => 'vf7',
+    ])
+    : ['variants' => [], 'has_battery_purchase' => false, 'default_variant_id' => '', 'default_battery' => 'thue', 'initial_price' => 'Liên hệ nhận báo giá', 'main_price_id' => 'vf7DynamicPrice', 'subnav_price_id' => 'subnav-price-display-vf7', 'model_param' => 'vf7'];
+$vf_tpl_ctx        = $vf_dyn_cfg;
+$start_price       = $vf_dyn_cfg['initial_price'];
+$vf2_initial_price = $vf_dyn_cfg['initial_price'];
+$vf5_initial_price = $vf_dyn_cfg['initial_price'];
+$vf6_initial_price = $vf_dyn_cfg['initial_price'];
+$vf7_colors = [];
+foreach ($car_data['colors'] ?? [] as $color) {
+  if (!is_array($color) || (isset($color['available']) && !$color['available'])) {
+    continue;
+  }
+  $name = $color['name'] ?? '';
+  $hex = $color['hex'] ?? '';
+  $image = $color['image'] ?? '';
+  if (is_string($name) && trim($name) !== '' && is_string($hex) && sanitize_hex_color($hex)
+      && is_string($image) && esc_url($image, ['http', 'https'])) {
+    $vf7_colors[] = ['name' => $name, 'hex' => $hex, 'image' => $image];
+  }
+}
+$first_color = $vf7_colors[0] ?? ['name' => '', 'image' => $vf7_assets_url . '/vf7_color_white.webp'];
 ?>
 
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.css" />
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/aos@2.3.4/dist/aos.css" />
 
 <style>
@@ -320,6 +381,11 @@ $uploads_url = content_url('/uploads/official_cars/vf7');
     font-weight: 900;
     color: #2563EB;
     line-height: 1.1;
+  }
+
+  .vf9-config-actions {
+    display: flex;
+    gap: 12px;
   }
 
   /* Buttons */
@@ -916,17 +982,68 @@ $uploads_url = content_url('/uploads/official_cars/vf7');
     color: #2563EB;
   }
 
-  @media (max-width: 992px) {
-
-    .vf9-controls-grid,
-    .vf9-grid-3,
-    .vf9-tech-grid,
-    .vf9-privilege-banner {
-      grid-template-columns: 1fr;
+  @media (max-width: 1100px) {
+    /* The shared product CSS sets these declarations with !important. */
+    #configurator .vf9-controls-panel {
+      padding: clamp(16px, 4vw, 28px) !important;
     }
 
-    .vf9-perf-stats-grid {
-      grid-template-columns: 1fr 1fr;
+    #configurator .vf9-controls-grid {
+      grid-template-columns: minmax(0, 1fr) !important;
+      gap: 24px !important;
+    }
+
+    #configurator .vf9-toggle-group {
+      align-items: stretch !important;
+    }
+
+    #configurator .vf9-toggle-btn {
+      min-height: 44px !important;
+      height: auto !important;
+      line-height: 1.25 !important;
+      padding: 8px 6px !important;
+      letter-spacing: 0 !important;
+      white-space: normal !important;
+      overflow-wrap: anywhere;
+    }
+
+    #configurator .vf9-toggle-btn.active {
+      background: #fff !important;
+      color: #2563EB !important;
+    }
+
+    #configurator .vf9-config-price-bar {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 16px;
+    }
+
+    #configurator .vf9-price-amount {
+      font-size: clamp(1.55rem, 6vw, 2.2rem);
+      overflow-wrap: anywhere;
+    }
+
+    #configurator .vf9-config-actions {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    #configurator .vf9-config-actions .vf-btn {
+      height: auto !important;
+      min-height: 44px;
+      padding: 8px 6px !important;
+      font-size: 12px !important;
+      line-height: 1.25 !important;
+      text-align: center;
+      white-space: normal !important;
+    }
+  }
+
+  @media (max-width: 992px) {
+    .vf9-grid-3,
+    .vf9-tech-grid {
+      grid-template-columns: 1fr;
     }
   }
 
@@ -946,11 +1063,12 @@ $uploads_url = content_url('/uploads/official_cars/vf7');
     }
   }
 </style>
+<?php wp_print_styles('vf-vehicle-detail-responsive'); ?>
 
 <!-- Sticky Subnav Bar -->
-<div class="vf-subnav" id="vf7StickySubnav">
+<div class="vf-subnav vf-subnav-in-flow" id="vf7StickySubnav">
   <div class="vf-subnav-inner">
-    <div class="vf-subnav-title">VinFast VF 7</div>
+    <div class="vf-subnav-title"><?php echo esc_html($vf_product_context['name'] ?? 'VinFast VF 7'); ?></div>
     <ul class="vf-subnav-links">
       <li><a href="#tong-quan" class="active">Tổng quan</a></li>
       <li><a href="#ngoai-that">Ngoại thất</a></li>
@@ -963,26 +1081,25 @@ $uploads_url = content_url('/uploads/official_cars/vf7');
     <div class="vf-subnav-actions">
       <div class="vf-subnav-price-wrap">
         <span class="vf-subnav-price-label" style="font-size:11px; color:#64748B;">Giá niêm yết từ</span>
-        <span class="vf-subnav-price-val" id="subnav-price-display-vf7">740.000.000 VNĐ</span>
+        <span class="vf-subnav-price-val" id="subnav-price-display-vf7"><?php echo esc_html($start_price); ?></span>
       </div>
-      <a href="<?php echo esc_url(home_url('/dat-coc-xe/?car=vf7')); ?>" class="vf-btn vf-btn-primary">ĐẶT CỌC NGAY</a>
+      <a href="<?php echo esc_url(home_url('/bao-gia-lan-banh/')); ?>" class="vf-btn vf-btn-primary" onclick="if(typeof vfOpenQuoteModal==='function'){vfOpenQuoteModal('VinFast VF 7');return false;}">NHẬN BÁO GIÁ</a>
     </div>
   </div>
 </div>
 
 <!-- 1. HERO BANNER CHÍNH HÃNG VF 7 -->
 <section class="vf9-hero" id="tong-quan">
-  <img src="<?php echo esc_url($uploads_url . '/vf7_41_vf7-hero-car.webp'); ?>" alt="VinFast VF 7 Banner"
+  <img loading="eager" fetchpriority="high" src="<?php echo esc_url($uploads_url . '/vf7_41_vf7-hero-car.webp'); ?>" alt="VinFast VF 7 Banner"
     class="vf9-hero-bg" onerror="this.src='<?php echo esc_url($uploads_url . '/official_vf7.webp'); ?>'">
   <div class="vf9-hero-overlay"></div>
   <div class="vf9-hero-content" data-aos="fade-up">
     <span class="vf9-hero-badge">C-SUV THỜI THƯỜNG — ĐẢM BẢO CÁ TÍNH</span>
     <h1 class="vf9-hero-title">ĐAM MÊ DẪN LỐI<br>BỨT PHÁ GIỚI HẠN</h1>
-    <p class="vf9-hero-desc">VinFast VF 7 — Tuyệt tác C-SUV sở hữu thiết kế "Vũ trụ phi thuyền" đầy mê hoặc, động cơ
-      điện 2 cầu AWD công suất 349 mã lực và công nghệ trợ lái ADAS cấp độ 2 tiên tiến.</p>
-    <div style="display: flex; gap: 16px;">
+    <p class="vf9-hero-desc">VinFast VF 7 có thiết kế crossover thể thao. Bản Plus có hệ thống trợ lái nâng cao và tùy chọn dẫn động 2 cầu AWD với công suất tối đa <?php echo esc_html($vf7_awd_power); ?> kW.</p>
+    <div class="vf9-hero-actions">
       <a href="#configurator" class="vf-btn vf-btn-primary">TÙY CHỈNH CẤU HÌNH XE</a>
-      <a href="<?php echo esc_url(home_url('/du-toan-tra-gop/')); ?>" class="vf-btn vf-btn-outline"
+      <a href="<?php echo esc_url($estimate_url); ?>" class="vf-btn vf-btn-outline"
         style="color:#fff; border-color:#fff;">DỰ TOÁN TRẢ GÓP</a>
     </div>
   </div>
@@ -999,8 +1116,8 @@ $uploads_url = content_url('/uploads/official_cars/vf7');
 
     <!-- Canvas Xe Studio VF 7 -->
     <div class="vf9-stage-wrap">
-      <img id="vf7CarStageImg" src="<?php echo esc_url($uploads_url . '/vf7_color_white.webp'); ?>"
-        alt="VinFast VF 7 Studio Render" class="vf9-stage-car-img">
+      <img loading="lazy" decoding="async" id="vf7CarStageImg" src="<?php echo esc_url($first_color['image'], ['http', 'https']); ?>"
+        alt="<?php echo esc_attr(trim('VinFast VF 7 ' . $first_color['name'])); ?>" class="vf9-stage-car-img">
     </div>
 
     <!-- Bảng Điều Khiển Cấu Hình -->
@@ -1011,39 +1128,20 @@ $uploads_url = content_url('/uploads/official_cars/vf7');
         <div>
           <div class="vf9-option-group-title">Chọn màu ngoại thất chính hãng:</div>
           <div class="vf9-color-dots-row">
-            <button class="vf9-color-dot active" style="background: #ffffff;"
-              data-img="<?php echo esc_url($uploads_url . '/vf7_color_white.webp'); ?>"
-              data-color="Trắng Brahminy White"></button>
-            <button class="vf9-color-dot" style="background: #94a3b8;"
-              data-img="<?php echo esc_url($uploads_url . '/vf7_color_silver.webp'); ?>"
-              data-color="Bạc DeSat Silver"></button>
-            <button class="vf9-color-dot" style="background: #8b0000;"
-              data-img="<?php echo esc_url($uploads_url . '/vf7_color_red.webp'); ?>"
-              data-color="Đỏ Crimson Red"></button>
-            <button class="vf9-color-dot" style="background: #1e3a8a;"
-              data-img="<?php echo esc_url($uploads_url . '/vf7_color_blue.webp'); ?>"
-              data-color="Xanh Deep Ocean"></button>
-            <button class="vf9-color-dot" style="background: #0f172a;"
-              data-img="<?php echo esc_url($uploads_url . '/vf7_color_black.webp'); ?>"
-              data-color="Đen Jet Black"></button>
+            <?php foreach ($vf7_colors as $index => $color) : ?>
+              <button type="button" class="vf9-color-dot<?php echo $index === 0 ? ' active' : ''; ?>"
+                style="background: <?php echo esc_attr($color['hex']); ?>;"
+                aria-label="<?php echo esc_attr($color['name']); ?>" aria-pressed="<?php echo $index === 0 ? 'true' : 'false'; ?>"
+                data-img="<?php echo esc_url($color['image'], ['http', 'https']); ?>"
+                data-color="<?php echo esc_attr($color['name']); ?>"></button>
+            <?php endforeach; ?>
           </div>
-          <div class="vf9-selected-color-label" id="vf7ColorLabel">Màu đang chọn: Trắng Brahminy White</div>
+          <div class="vf9-selected-color-label" id="vf7ColorLabel"><?php echo esc_html($first_color['name'] !== '' ? 'Màu đang chọn: ' . $first_color['name'] : 'Chưa có màu để chọn.'); ?></div>
         </div>
 
         <!-- Chọn Phiên Bản & Pin -->
         <div>
-          <div class="vf9-option-group-title">Chọn phiên bản trang bị:</div>
-          <div class="vf9-toggle-group" style="margin-bottom: 16px;">
-            <button class="vf9-toggle-btn active" onclick="setVF7Version('base', this)">VF 7 Eco</button>
-            <button class="vf9-toggle-btn" onclick="setVF7Version('plus_1cau', this)">VF 7 Plus 1 Cầu</button>
-            <button class="vf9-toggle-btn" onclick="setVF7Version('plus', this)">VF 7 Plus 2 Cầu AWD</button>
-          </div>
-
-          <div class="vf9-option-group-title">Hình thức sở hữu Pin:</div>
-          <div class="vf9-toggle-group">
-            <button class="vf9-toggle-btn active" onclick="setVF7Battery('thue', this)">Thuê Pin Hàng Tháng</button>
-            <button class="vf9-toggle-btn" onclick="setVF7Battery('mua', this)">Mua Đứt Pin</button>
-          </div>
+          <?php if (function_exists('vfvp_render_dynamic_variant_controls')) { vfvp_render_dynamic_variant_controls($vf_dyn_cfg); } ?>
         </div>
 
       </div>
@@ -1052,15 +1150,11 @@ $uploads_url = content_url('/uploads/official_cars/vf7');
       <div class="vf9-config-price-bar">
         <div>
           <div class="vf9-sec-label" style="margin: 0;">Giá niêm yết xe (Đã bao gồm VAT):</div>
-          <div class="vf9-price-amount" id="vf7DynamicPrice">740.000.000 VNĐ</div>
-          <div style="font-size: 12px; color: #64748B;">*Miễn 100% lệ phí trước bạ, tặng quà tặng sạc pin chính hãng
-            VinFast</div>
+          <div class="vf9-price-amount" id="vf7DynamicPrice"><?php echo esc_html($start_price); ?></div>
         </div>
-        <div style="display: flex; gap: 12px;">
-          <a href="<?php echo esc_url(home_url('/du-toan-tra-gop/')); ?>" class="vf-btn vf-btn-outline">DỰ TOÁN CHI
-            PHÍ</a>
-          <button class="vf-btn vf-btn-primary" onclick="alert('Đã gửi yêu cầu tư vấn đặt cọc VinFast VF 7!')">ĐẶT CỌC
-            ONLINE</button>
+        <div class="vf9-config-actions">
+          <a href="<?php echo esc_url($estimate_url); ?>" class="vf-btn vf-btn-outline">DỰ TOÁN CHI PHÍ</a>
+          <a href="<?php echo esc_url(home_url('/bao-gia-lan-banh/')); ?>" class="vf-btn vf-btn-primary" onclick="if(typeof vfOpenQuoteModal==='function'){vfOpenQuoteModal('VinFast VF 7');return false;}">NHẬN BÁO GIÁ</a>
         </div>
       </div>
 
@@ -1080,7 +1174,7 @@ $uploads_url = content_url('/uploads/official_cars/vf7');
 
     <div class="vf9-grid-3">
       <div class="vf9-card" data-aos="fade-up">
-        <img src="<?php echo esc_url($uploads_url . '/vf7_43_vf7-uu-diem-1.webp'); ?>" alt="Cụm đèn LED VF 7"
+        <img loading="lazy" decoding="async" src="<?php echo esc_url($vf7_assets_url . '/vf7-exterior-led.jpg'); ?>" alt="Cụm đèn LED VF 7"
           class="vf9-card-img" onerror="this.src='<?php echo esc_url($uploads_url . '/official_vf7.webp'); ?>'">
         <div class="vf9-card-body">
           <h3 class="vf9-card-title">Dải LED Cánh Chim Độc Bản</h3>
@@ -1090,7 +1184,7 @@ $uploads_url = content_url('/uploads/official_cars/vf7');
       </div>
 
       <div class="vf9-card" data-aos="fade-up" data-aos-delay="100">
-        <img src="<?php echo esc_url($uploads_url . '/vf7_44_vf7-uu-diem-3.webp'); ?>" alt="Mâm 20 inch VF 7 Plus"
+        <img loading="lazy" decoding="async" src="<?php echo esc_url($vf7_assets_url . '/vf7-alloy-wheel.webp'); ?>" alt="Mâm 20 inch VF 7 Plus"
           class="vf9-card-img" onerror="this.src='<?php echo esc_url($uploads_url . '/official_vf7.webp'); ?>'">
         <div class="vf9-card-body">
           <h3 class="vf9-card-title">Bộ Mâm Hợp Kim 20 Inch Hầm Hố</h3>
@@ -1100,7 +1194,7 @@ $uploads_url = content_url('/uploads/official_cars/vf7');
       </div>
 
       <div class="vf9-card" data-aos="fade-up" data-aos-delay="200">
-        <img src="<?php echo esc_url($uploads_url . '/vf7_47_vf7-uu-diem-6.webp'); ?>" alt="Tay nắm cửa ẩn VF 7"
+        <img loading="lazy" decoding="async" src="<?php echo esc_url($vf7_assets_url . '/vf7_58_vf7-slide-in-croped.webp'); ?>" alt="Thân xe VF 7 nhìn ngang"
           class="vf9-card-img" onerror="this.src='<?php echo esc_url($uploads_url . '/official_vf7.webp'); ?>'">
         <div class="vf9-card-body">
           <h3 class="vf9-card-title">Tay Nắm Cửa Ẩn Ẩn Thân Xe</h3>
@@ -1124,7 +1218,7 @@ $uploads_url = content_url('/uploads/official_cars/vf7');
 
     <!-- Interior Hero Photo -->
     <div class="vf9-interior-hero" data-aos="fade-up">
-      <img src="<?php echo esc_url($uploads_url . '/vf7_65_vf7-noi-that-overview.webp'); ?>"
+      <img loading="lazy" decoding="async" src="<?php echo esc_url($uploads_url . '/vf7_65_vf7-noi-that-overview.webp'); ?>"
         alt="Nội thất khoang lái VinFast VF 7" class="vf9-interior-hero-img"
         onerror="this.src='<?php echo esc_url($uploads_url . '/official_vf7.webp'); ?>'">
       <div class="vf9-interior-overlay">
@@ -1139,8 +1233,8 @@ $uploads_url = content_url('/uploads/official_cars/vf7');
     <!-- 3 Interior Detail Cards -->
     <div class="vf9-grid-3" style="margin-top: 36px;">
       <div class="vf9-card" data-aos="fade-up">
-        <img src="<?php echo esc_url($uploads_url . '/vf7_66_vf7-passion.webp'); ?>" alt="Màn hình 12.9 inch VF 7"
-          class="vf9-card-img" onerror="this.src='<?php echo esc_url($uploads_url . '/official_vf7.webp'); ?>'">
+        <img loading="lazy" decoding="async" src="<?php echo esc_url($vf7_assets_url . '/vf7-camera-360.png'); ?>" alt="Màn hình trung tâm hiển thị góc nhìn 360 độ"
+          class="vf9-card-img">
         <div class="vf9-card-body">
           <h3 class="vf9-card-title">Màn Hình Giải Trí 12.9 Inch</h3>
           <p class="vf9-card-desc">Giao diện tùy biến cao, tích hợp hiển thị góc nhìn 360 độ và trợ lý giọng nói thông
@@ -1149,8 +1243,8 @@ $uploads_url = content_url('/uploads/official_cars/vf7');
       </div>
 
       <div class="vf9-card" data-aos="fade-up" data-aos-delay="100">
-        <img src="<?php echo esc_url($uploads_url . '/vf7_68_vf7-cam-ket-tien-ich.webp'); ?>" alt="Ghế thể thao VF 7"
-          class="vf9-card-img" onerror="this.src='<?php echo esc_url($uploads_url . '/official_vf7.webp'); ?>'">
+        <img loading="lazy" decoding="async" src="<?php echo esc_url($vf7_assets_url . '/vf7-interior-cockpit.jpg'); ?>" alt="Ghế trước hai tông màu trong khoang lái VF 7"
+          class="vf9-card-img">
         <div class="vf9-card-body">
           <h3 class="vf9-card-title">Ghế Thể Thao Bọc Da 2 Tông Màu</h3>
           <p class="vf9-card-desc">Ghế lái chỉnh điện 8 hướng nhớ vị trí, tích hợp làm mát ghế nâng niu mọi chuyến đi
@@ -1159,9 +1253,8 @@ $uploads_url = content_url('/uploads/official_cars/vf7');
       </div>
 
       <div class="vf9-card" data-aos="fade-up" data-aos-delay="200">
-        <img src="<?php echo esc_url($uploads_url . '/vf7_58_vf7-slide-in-croped.webp'); ?>"
-          alt="Hiển thị HUD kính lái VF 7" class="vf9-card-img"
-          onerror="this.src='<?php echo esc_url($uploads_url . '/official_vf7.webp'); ?>'">
+        <img loading="lazy" decoding="async" src="<?php echo esc_url($vf7_assets_url . '/vf7-interior-dashboard.webp'); ?>"
+          alt="Vô lăng, bảng táp-lô và kính lái VF 7" class="vf9-card-img">
         <div class="vf9-card-body">
           <h3 class="vf9-card-title">Màn Hình Hiển Thị HUD Kính Lái</h3>
           <p class="vf9-card-desc">Chiếu trực tiếp tốc độ, biển báo và cảnh báo lái xe lên kính chắn gió giúp tập trung
@@ -1177,59 +1270,56 @@ $uploads_url = content_url('/uploads/official_cars/vf7');
   <div class="container">
     <div class="vf9-sec-head" data-aos="fade-up">
       <span class="vf9-sec-label">Hiệu năng xe thể thao</span>
-      <h2 class="vf9-sec-title">Động Cơ Điện 349 HP — Tăng Tốc 0-100 km/h Trong 5.8s</h2>
-      <p class="vf9-sec-desc">Hệ dẫn động 2 cầu AWD với 2 mô-tơ điện sản sinh mô-men xoắn cực đại 500 Nm bứt tốc dính
-        lưng ghế.</p>
+      <h2 class="vf9-sec-title">Hiệu năng VF 7 Plus AWD</h2>
+      <p class="vf9-sec-desc">Hai mô-tơ điện dẫn động 2 cầu, cho mô-men xoắn cực đại 500 Nm.</p>
     </div>
 
     <!-- Stats Box -->
     <div class="vf9-perf-stats-grid" data-aos="zoom-in">
       <div class="vf9-stat-box">
-        <div class="vf9-stat-val">349</div>
-        <div class="vf9-stat-lbl">Mã Lực (HP) - Bản Plus</div>
+        <div class="vf9-stat-val"><?php echo esc_html($vf7_awd_power); ?></div>
+        <div class="vf9-stat-lbl">Công suất tối đa (kW)</div>
       </div>
       <div class="vf9-stat-box">
-        <div class="vf9-stat-val">5.8s</div>
-        <div class="vf9-stat-lbl">Tăng Tốc 0 - 100 km/h</div>
+        <div class="vf9-stat-val">500</div>
+        <div class="vf9-stat-lbl">Mô-men xoắn (Nm)</div>
       </div>
       <div class="vf9-stat-box">
-        <div class="vf9-stat-val">75.3</div>
-        <div class="vf9-stat-lbl">Dung Lượng Pin (kWh)</div>
+        <div class="vf9-stat-val"><?php echo esc_html($vf7_awd_battery); ?></div>
+        <div class="vf9-stat-lbl">Dung lượng pin khả dụng (kWh)</div>
       </div>
       <div class="vf9-stat-box">
-        <div class="vf9-stat-val">431</div>
-        <div class="vf9-stat-lbl">Tầm Hoạt Động (KM)</div>
+        <div class="vf9-stat-val"><?php echo esc_html($vf7_awd_range); ?></div>
+        <div class="vf9-stat-lbl">Quãng đường (km, NEDC)</div>
       </div>
     </div>
 
     <!-- Charging Solutions Grid -->
     <div class="vf9-grid-3" style="margin-top: 48px;">
       <div class="vf9-card" data-aos="fade-up">
-        <img src="<?php echo esc_url($uploads_url . '/vf7_69_vf7-lead-banner.webp'); ?>" alt="Trạm sạc V-GREEN VF 7"
+        <img loading="lazy" decoding="async" src="<?php echo esc_url($uploads_url . '/vf7_69_vf7-lead-banner.webp'); ?>" alt="Trạm sạc V-GREEN VF 7"
           class="vf9-card-img">
         <div class="vf9-card-body">
-          <h3 class="vf9-card-title">Sạc Siêu Nhanh 24 Phút</h3>
-          <p class="vf9-card-desc">Trạm sạc siêu nhanh V-GREEN nạp 10% đến 70% dung lượng pin chỉ trong 24 phút.</p>
+          <h3 class="vf9-card-title">Sạc nhanh DC</h3>
+          <p class="vf9-card-desc">Công suất sạc DC tối đa <?php echo esc_html($vf7_dc_by_version); ?>.</p>
         </div>
       </div>
 
       <div class="vf9-card" data-aos="fade-up" data-aos-delay="100">
-        <img src="<?php echo esc_url($uploads_url . '/charging_station_car.jpg'); ?>" alt="Hệ dẫn động AWD VF 7"
+        <img loading="lazy" decoding="async" src="<?php echo esc_url($vf7_assets_url . '/vf7_44_vf7-uu-diem-3.webp'); ?>" alt="VinFast VF 7 đang vận hành"
           class="vf9-card-img">
         <div class="vf9-card-body">
           <h3 class="vf9-card-title">Hệ Dẫn Động 2 Cầu AWD</h3>
-          <p class="vf9-card-desc">Phân bổ lực kéo thông minh linh hoạt giữa cầu trước và cầu sau tối ưu độ bám đường
-            khi vào cua.</p>
+          <p class="vf9-card-desc">Bản Plus AWD dùng hai mô-tơ điện, truyền lực tới cả cầu trước và cầu sau.</p>
         </div>
       </div>
 
       <div class="vf9-card" data-aos="fade-up" data-aos-delay="200">
-        <img src="<?php echo esc_url($uploads_url . '/quang-duong.jpg'); ?>" alt="Tiết kiệm chi phí VF 7"
+        <img loading="lazy" decoding="async" src="<?php echo esc_url($uploads_url . '/quang-duong.jpg'); ?>" alt="Tiết kiệm chi phí VF 7"
           class="vf9-card-img">
         <div class="vf9-card-body">
-          <h3 class="vf9-card-title">Chi Phí Nhiên Liệu Tối Ưu</h3>
-          <p class="vf9-card-desc">Mức tiêu hao năng lượng tối ưu, tiết kiệm hơn 75% chi phí vận hành so với SUV xăng
-            2.0L Turbo.</p>
+          <h3 class="vf9-card-title">Quãng đường mỗi lần sạc</h3>
+          <p class="vf9-card-desc"><?php echo esc_html($vf7_range_by_version); ?>. Các giá trị đo theo NEDC.</p>
         </div>
       </div>
     </div>
@@ -1241,10 +1331,9 @@ $uploads_url = content_url('/uploads/official_cars/vf7');
 <section class="vf9-section" id="an-toan">
   <div class="container">
     <div class="vf9-sec-head" data-aos="fade-up">
-      <span class="vf9-sec-label">An toàn tiêu chuẩn 5 sao</span>
-      <h2 class="vf9-sec-title">Gói Trợ Lái Nâng Cao ADAS & 8 Túi Khí</h2>
-      <p class="vf9-sec-desc">Đạt tiêu chuẩn an toàn EURO NCAP & ASEAN NCAP 5 sao với đầy đủ các tính năng thông minh
-        nhất.</p>
+      <span class="vf9-sec-label">An toàn và tiện nghi</span>
+      <h2 class="vf9-sec-title">Hệ thống trợ lái ADAS & trợ lý ViVi</h2>
+      <p class="vf9-sec-desc">Các tính năng hỗ trợ người lái nâng cao bên dưới áp dụng cho VF 7 Plus. Trang bị và tính năng kích hoạt tùy phiên bản và phần mềm.</p>
     </div>
 
     <div class="vf9-tech-grid" data-aos="fade-up">
@@ -1261,8 +1350,7 @@ $uploads_url = content_url('/uploads/official_cars/vf7');
         <div class="vf9-tech-icon">🔄</div>
         <div>
           <h4 style="font-size: 1.1rem; font-weight: 800; margin-bottom: 6px;">Hỗ Trợ Chuyển Làn Đường Tự Động</h4>
-          <p style="font-size: 14px; color: #64748B;">Xe tự động thực hiện thao tác chuyển làn an toàn khi người lái gạt
-            xi-nhan báo hiệu.</p>
+          <p style="font-size: 14px; color: #64748B;">Hỗ trợ thao tác chuyển làn trong điều kiện hệ thống cho phép.</p>
         </div>
       </div>
 
@@ -1270,17 +1358,15 @@ $uploads_url = content_url('/uploads/official_cars/vf7');
         <div class="vf9-tech-icon">🛑</div>
         <div>
           <h4 style="font-size: 1.1rem; font-weight: 800; margin-bottom: 6px;">Cảnh Báo & Phanh Tự Động Khẩn Cấp</h4>
-          <p style="font-size: 14px; color: #64748B;">Hệ thống phát hiện va chạm sớm trước/sau và hỗ trợ phanh khẩn cấp
-            phòng tránh tại nạn.</p>
+          <p style="font-size: 14px; color: #64748B;">Hỗ trợ cảnh báo va chạm và phanh khẩn cấp trong các tình huống hệ thống nhận diện được.</p>
         </div>
       </div>
 
       <div class="vf9-tech-item">
-        <div class="vf9-tech-icon">📷</div>
+        <div class="vf9-tech-icon">🗣️</div>
         <div>
-          <h4 style="font-size: 1.1rem; font-weight: 800; margin-bottom: 6px;">Camera 360 Độ Toàn Cảnh HD</h4>
-          <p style="font-size: 14px; color: #64748B;">Mô phỏng hình ảnh 3D xung quanh xe sắc nét giúp lùi đỗ vào chỗ hẹp
-            vô cùng dễ dàng.</p>
+          <h4 style="font-size: 1.1rem; font-weight: 800; margin-bottom: 6px;">Trợ lý ảo tiếng Việt ViVi</h4>
+          <p style="font-size: 14px; color: #64748B;">Dùng giọng nói để điều khiển các chức năng được hỗ trợ trên xe.</p>
         </div>
       </div>
     </div>
@@ -1291,16 +1377,13 @@ $uploads_url = content_url('/uploads/official_cars/vf7');
         <span
           style="font-size: 12px; font-weight: 800; letter-spacing: 2px; text-transform: uppercase; color: #60a5fa;">Đặc
           quyền sở hữu VinFast VF 7</span>
-        <h3 style="font-size: 2.2rem; font-weight: 900; margin-top: 8px;">Bảo Hành Chính Hãng 10 Năm</h3>
-        <p style="color: rgba(255,255,255,0.8); margin-top: 12px; font-size: 15px;">VinFast VF 7 được bảo hành 10 năm
-          hoặc 200.000 km cho xe và Pin, đi kèm dịch vụ cứu hộ 24/7 hoàn toàn miễn phí.</p>
+        <h3 class="vf9-privilege-title">Bảo Hành Chính Hãng 10 Năm</h3>
+        <p style="color: rgba(255,255,255,0.8); margin-top: 12px; font-size: 15px;">Bảo hành xe mới và pin cao áp mua theo xe: 10 năm hoặc 200.000 km, tùy điều kiện nào đến trước, với mục đích sử dụng tiêu chuẩn.</p>
       </div>
       <div>
         <ul class="vf9-privilege-list">
-          <li>Bảo hành xe 10 năm / 200.000 km</li>
-          <li>Bảo hành Pin 10 năm không giới hạn km</li>
-          <li>Cứu hộ 24/7 miễn phí trên toàn quốc</li>
-          <li>Đổi xe cũ lấy xe điện mới trợ giá ưu đãi</li>
+          <li>Xe chạy dịch vụ thương mại: 3 năm hoặc 100.000 km</li>
+          <li><a href="https://vinfastauto.com/vn_vi/cau-hoi-thuong-gap/cau-hoi-xe-o-to/san-pham/vf-7" style="color: inherit; text-decoration: underline;">Điều kiện bảo hành VinFast VF 7</a></li>
         </ul>
       </div>
     </div>
@@ -1370,7 +1453,7 @@ $uploads_url = content_url('/uploads/official_cars/vf7');
               <p class="vf-result-placeholder" id="vf7_result_placeholder">(*) Chưa có dữ liệu so sánh. Vui lòng nhập
                 thông tin!</p>
             </div>
-            <img src="<?php echo esc_url($uploads_url . '/cutout_vf7.png'); ?>" alt="VinFast VF 7"
+            <img loading="lazy" decoding="async" src="<?php echo esc_url($uploads_url . '/cutout_vf7.png'); ?>" alt="VinFast VF 7"
               onerror="this.style.display='none'">
           </div>
 
@@ -1401,8 +1484,8 @@ $uploads_url = content_url('/uploads/official_cars/vf7');
             </div>
 
             <div class="vf-result-cta">
-              <a href="/dat-lich-lai-thu/" class="btn-laithu">🚗 Đặt Lịch Lái Thử</a>
-              <a href="/du-toan-tra-gop/" class="btn-dutoan">📊 Dự Toán Trả Góp</a>
+              <a href="<?php echo esc_url($test_drive_url); ?>" class="btn-laithu">Đăng ký lái thử</a>
+              <a href="<?php echo esc_url($estimate_url); ?>" class="btn-dutoan">Dự toán trả góp</a>
             </div>
           </div>
         </div>
@@ -1417,138 +1500,112 @@ $uploads_url = content_url('/uploads/official_cars/vf7');
   <div class="container">
     <div class="vf9-sec-head" data-aos="fade-up">
       <span class="vf9-sec-label">Thông số chi tiết</span>
-      <h2 class="vf9-sec-title">Thông Số Kỹ Thuật VinFast VF 7</h2>
+      <h2 class="vf9-sec-title">Thông Số Kỹ Thuật <span class="vf9-specs-model">VinFast VF 7</span></h2>
     </div>
 
     <div class="vf9-specs-tabs-nav">
-      <button class="vf9-spec-tab-btn active" onclick="switchVF7SpecTab('kich-thuoc', this)">Kích Thước & Động
-        Cơ</button>
-      <button class="vf9-spec-tab-btn" onclick="switchVF7SpecTab('pin-sac', this)">Pin & Trạm Sạc</button>
-      <button class="vf9-spec-tab-btn" onclick="switchVF7SpecTab('an-toan-tab', this)">An Toàn & Công Nghệ ADAS</button>
+      <button type="button" class="vf9-spec-tab-btn active" aria-pressed="true" aria-controls="vf7SpecTabKichThuoc" onclick="switchVF7SpecTab('kich-thuoc', this)">Kích Thước & Động Cơ</button>
+      <button type="button" class="vf9-spec-tab-btn" aria-pressed="false" aria-controls="vf7SpecTabPinSac" onclick="switchVF7SpecTab('pin-sac', this)">Pin & Trạm Sạc</button>
+      <button type="button" class="vf9-spec-tab-btn" aria-pressed="false" aria-controls="vf7SpecTabAnToan" onclick="switchVF7SpecTab('an-toan-tab', this)">An Toàn & Công Nghệ ADAS</button>
     </div>
 
     <div class="vf9-specs-table-wrap" data-aos="fade-up">
       <table class="vf9-specs-table" id="vf7SpecTabKichThuoc">
         <tr>
-          <td>Dài x Rộng x Cao (mm)</td>
-          <td>4.545 x 1.890 x 1.635</td>
+          <td>Dài × Rộng × Cao (mm)</td>
+          <td>4.545 × 1.890 × 1.635,75</td>
         </tr>
         <tr>
           <td>Chiều dài cơ sở (mm)</td>
           <td>2.840 mm</td>
         </tr>
         <tr>
-          <td>Khoảng sáng gầm xe (mm)</td>
-          <td>190 mm</td>
-        </tr>
-        <tr>
           <td>Số chỗ ngồi</td>
-          <td>5 chỗ thể thao</td>
+          <td><?php $vf7_seats_val = isset($vf7_shared_specs['seats']) ? trim((string) $vf7_shared_specs['seats']) : ''; echo esc_html($vf7_seats_val !== '' ? ($vf7_seats_val . ' chỗ') : ''); ?></td>
         </tr>
         <tr>
           <td>Động cơ điện</td>
-          <td>1 Motor (Base FWD) / 2 Motor (Plus AWD)</td>
+          <td>1 mô-tơ (Eco, Plus) / 2 mô-tơ (Plus AWD)</td>
         </tr>
         <tr>
           <td>Công suất tối đa</td>
-          <td>174 HP (Base) / 349 HP (Plus)</td>
+          <td><?php echo esc_html($vf7_power_by_version); ?></td>
         </tr>
         <tr>
           <td>Mô-men xoắn cực đại</td>
-          <td>250 Nm (Base) / 500 Nm (Plus)</td>
+          <td>250 Nm (Eco) / 310 Nm (Plus) / 500 Nm (Plus AWD)</td>
         </tr>
       </table>
 
       <table class="vf9-specs-table" id="vf7SpecTabPinSac" style="display: none;">
         <tr>
           <td>Dung lượng pin khả dụng</td>
-          <td>75.3 kWh (Lithium LFP)</td>
+          <td><?php echo esc_html($vf7_battery_by_version); ?></td>
         </tr>
         <tr>
-          <td>Quãng đường di chuyển (WLTP)</td>
-          <td>375 km (Base) / 431 km (Plus)</td>
+          <td>Quãng đường di chuyển (NEDC)</td>
+          <td><?php echo esc_html($vf7_range_by_version); ?></td>
         </tr>
         <tr>
-          <td>Thời gian sạc nhanh (10-70%)</td>
-          <td>~ 24 phút (Trạm sạc nhanh DC)</td>
+          <td>Thời gian sạc nhanh (10–70%)</td>
+          <td><?php echo esc_html($vf7_fast_charge_by_version); ?></td>
         </tr>
         <tr>
-          <td>Bộ sạc di động theo xe</td>
-          <td>Portable AC 3.5 kW / Treo tường 11 kW</td>
+          <td>Công suất sạc AC tối đa</td>
+          <td><?php echo esc_html($vf7_ac_by_version); ?></td>
         </tr>
         <tr>
-          <td>Mạng lưới trạm sạc</td>
-          <td>V-GREEN phủ rộng 63 tỉnh thành Việt Nam</td>
+          <td>Công suất sạc DC tối đa</td>
+          <td><?php echo esc_html($vf7_dc_by_version); ?></td>
         </tr>
       </table>
 
       <table class="vf9-specs-table" id="vf7SpecTabAnToan" style="display: none;">
         <tr>
-          <td>Tiêu chuẩn an toàn</td>
-          <td>5 sao ASEAN NCAP & EURO NCAP</td>
-        </tr>
-        <tr>
           <td>Số túi khí</td>
-          <td>8 túi khí an toàn</td>
+          <td>4 (Eco) / 7 (Plus, Plus AWD) theo cấu hình công bố hiện hành</td>
         </tr>
         <tr>
           <td>Hệ thống trợ lái nâng cao ADAS</td>
-          <td>Cấp độ 2 (Hỗ trợ chuyển làn, ACC, Cảnh báo va chạm...)</td>
+          <td>Plus và Plus AWD: hỗ trợ chuyển làn, kiểm soát hành trình thích ứng và cảnh báo va chạm</td>
         </tr>
         <tr>
           <td>Hiển thị HUD kính lái</td>
-          <td>Có (Bản Plus)</td>
+          <td>Tùy chọn theo phiên bản</td>
         </tr>
         <tr>
           <td>Trợ lý ảo tiếng Việt ViVi</td>
-          <td>Có</td>
+          <td>Tính năng giọng nói tùy cấu hình</td>
         </tr>
       </table>
     </div>
-
+    <p style="margin: 16px auto; max-width: 1000px;">Quãng đường và thời gian sạc thực tế phụ thuộc điều kiện sử dụng. Xem <a href="https://vinfastauto.com/vn_vi/dat-coc-xe-dien-vf7">thông số từng phiên bản do VinFast công bố</a>.</p>
+    <div class="vf9-config-actions" style="flex-wrap: wrap; justify-content: center; margin-top: 24px;">
+      <a href="<?php echo esc_url($estimate_url); ?>" class="vf-btn vf-btn-outline">Dự toán lăn bánh</a>
+      <a href="<?php echo esc_url($test_drive_url); ?>" class="vf-btn vf-btn-primary">Đăng ký lái thử</a>
+      <?php if ($brochure_url !== '') : ?>
+        <a href="<?php echo $brochure_url; ?>" class="vf-btn vf-btn-outline">Tải brochure PDF</a>
+      <?php endif; ?>
+    </div>
   </div>
 </section>
 
 <!-- Scripts cho VF 7 Template -->
-<script src="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/aos@2.3.4/dist/aos.js"></script>
 <script>
-  AOS.init({ duration: 800, once: true });
+  if (window.AOS) AOS.init({ duration: 800, once: true });
 
-  const vf7Prices = {
-    base: { thue: '740.000.000 VNĐ', mua: '999.000.000 VNĐ' },
-    plus_1cau: { thue: '830.000.000 VNĐ', mua: '1.099.000.000 VNĐ' },
-    plus: { thue: '920.000.000 VNĐ', mua: '1.199.000.000 VNĐ' }
-  };
-
-  let currentVF7Version = 'base';
-  let currentVF7Battery = 'thue';
-
-  function updateVF7Price() {
-    const priceText = vf7Prices[currentVF7Version][currentVF7Battery];
-    document.getElementById('vf7DynamicPrice').textContent = priceText;
-    document.getElementById('subnav-price-display-vf7').textContent = priceText;
-  }
-
-  function setVF7Version(ver, btn) {
-    currentVF7Version = ver;
-    btn.parentNode.querySelectorAll('.vf9-toggle-btn').forEach(b => b.classList.remove('active'));
-    btn.classList.add('active');
-    updateVF7Price();
-  }
-
-  function setVF7Battery(bat, btn) {
-    currentVF7Battery = bat;
-    btn.parentNode.querySelectorAll('.vf9-toggle-btn').forEach(b => b.classList.remove('active'));
-    btn.classList.add('active');
-    updateVF7Price();
-  }
+  // Giá & phiên bản được điều khiển động bởi vfvp_render_dynamic_variant_controls()
 
   // Đổi màu xe VF 7 Real-time Cutouts
   document.querySelectorAll('.vf9-color-dot').forEach(dot => {
     dot.addEventListener('click', function () {
-      document.querySelectorAll('.vf9-color-dot').forEach(d => d.classList.remove('active'));
+      document.querySelectorAll('.vf9-color-dot').forEach(d => {
+        d.classList.remove('active');
+        d.setAttribute('aria-pressed', 'false');
+      });
       this.classList.add('active');
+      this.setAttribute('aria-pressed', 'true');
 
       const imgSrc = this.getAttribute('data-img');
       const colorName = this.getAttribute('data-color');
@@ -1557,6 +1614,7 @@ $uploads_url = content_url('/uploads/official_cars/vf7');
       stageImg.classList.add('changing');
       setTimeout(() => {
         stageImg.src = imgSrc;
+        stageImg.alt = 'VinFast VF 7 ' + colorName;
         stageImg.classList.remove('changing');
       }, 200);
 
@@ -1564,34 +1622,14 @@ $uploads_url = content_url('/uploads/official_cars/vf7');
     });
   });
 
-  // Sticky Subnav Scroll
-  window.addEventListener('scroll', function () {
-    const subnav = document.getElementById('vf7StickySubnav');
-    if (window.scrollY > 100) {
-      subnav.classList.add('active');
-      document.body.classList.add('vf-hide-main-header');
-      var _hdr = document.getElementById('header');
-      var _hdrW = document.querySelector('.header-wrapper');
-      var _hdrM = document.querySelector('.header-main');
-      if (_hdr) _hdr.style.setProperty('display', 'none', 'important');
-      if (_hdrW) _hdrW.style.setProperty('display', 'none', 'important');
-      if (_hdrM) _hdrM.style.setProperty('display', 'none', 'important');
-    } else {
-      subnav.classList.remove('active');
-      document.body.classList.remove('vf-hide-main-header');
-      var _hdr = document.getElementById('header');
-      var _hdrW = document.querySelector('.header-wrapper');
-      var _hdrM = document.querySelector('.header-main');
-      if (_hdr) _hdr.style.removeProperty('display');
-      if (_hdrW) _hdrW.style.removeProperty('display');
-      if (_hdrM) _hdrM.style.removeProperty('display');
-    }
-  });
 
   // Tabs Thông số VF 7
   function switchVF7SpecTab(tabKey, btn) {
-    document.querySelectorAll('.vf9-spec-tab-btn').forEach(b => b.classList.remove('active'));
-    btn.classList.add('active');
+    btn.parentElement.querySelectorAll('.vf9-spec-tab-btn').forEach(button => {
+      const selected = button === btn;
+      button.classList.toggle('active', selected);
+      button.setAttribute('aria-pressed', String(selected));
+    });
 
     document.getElementById('vf7SpecTabKichThuoc').style.display = 'none';
     document.getElementById('vf7SpecTabPinSac').style.display = 'none';
@@ -1653,7 +1691,8 @@ $uploads_url = content_url('/uploads/official_cars/vf7');
     if (colorEl) {
       color = colorEl.textContent.replace(/^[^:]*:\s*/, '').trim();
     }
-    var url = '<?php echo esc_url(home_url('/dat-coc-xe/')); ?>?car=' + encodeURIComponent(slug);
+    if (typeof vfOpenQuoteModal === 'function') { vfOpenQuoteModal('VinFast VF 7'); return; }
+    var url = '<?php echo esc_url(home_url('/bao-gia-lan-banh/')); ?>?car=' + encodeURIComponent(slug);
     if (color) url += '&color=' + encodeURIComponent(color);
     window.location.href = url;
   }

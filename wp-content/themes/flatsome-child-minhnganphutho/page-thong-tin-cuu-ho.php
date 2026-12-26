@@ -1,6 +1,6 @@
 <?php
 /**
- * Template Name: Thông tin cứu hộ - VinFast Vĩnh Phúc
+ * Template Name: Thông tin cứu hộ - VinFast Minh Ngân Phú Thọ
  * Description: Trang thông tin cứu hộ 24/7 và Hướng dẫn ứng phó khẩn cấp xe ô tô VinFast chuẩn Mobile-First Responsive
  */
 
@@ -16,7 +16,8 @@ $uploads_url = content_url('/uploads/official_cars/service');
     <div class="container vf-r-hero-inner">
       <h1 class="vf-r-hero-title">Thông tin cứu hộ</h1>
       <p class="vf-r-hero-subtitle">
-        Dịch vụ cứu hộ 24/7 dành riêng cho xe ô tô VinFast được triển khai sẵn sàng phục vụ Quý khách trên mọi nẻo đường. Trong suốt thời gian bảo hành, xe được hỗ trợ cứu hộ miễn phí về Xưởng dịch vụ VinFast Tân Á Châu hoặc trạm sạc gần nhất.
+        <?php $mn_d = function_exists('vfvp_get_dealer_profile') ? vfvp_get_dealer_profile() : ['name' => 'VinFast Minh Ngân Phú Thọ 3S', 'phone' => '0981 33 55 22']; ?>
+        Dịch vụ cứu hộ 24/7 dành riêng cho xe ô tô VinFast được triển khai sẵn sàng phục vụ Quý khách trên mọi nẻo đường. Trong suốt thời gian bảo hành, xe được hỗ trợ cứu hộ miễn phí về Xưởng dịch vụ <?php echo esc_html($mn_d['name']); ?> hoặc trạm sạc gần nhất.
       </p>
     </div>
     
@@ -63,7 +64,7 @@ $uploads_url = content_url('/uploads/official_cars/service');
 
             <h3 style="margin-top: 18px;">Dịch vụ hỗ trợ trên đường:</h3>
             <ul>
-              <li>Dịch vụ kéo xe về Xưởng dịch vụ ủy quyền VinFast Tân Á Châu gần nhất.</li>
+              <li>Dịch vụ kéo xe về Xưởng dịch vụ ủy quyền <?php echo esc_html($mn_d['name']); ?> gần nhất.</li>
               <li>Trường hợp xe hết năng lượng: Kéo xe về trạm sạc gần nhất hoặc nhà khách hàng (tùy điều kiện nào thuận tiện hơn).</li>
             </ul>
           </div>
@@ -144,7 +145,7 @@ $uploads_url = content_url('/uploads/official_cars/service');
           
           <div class="vf-r-support-card">
             <h3>DỊCH VỤ CỨU HỘ KHẨN CẤP 24/7</h3>
-            <a href="tel:0562256256" class="vf-r-phone-link">Hotline Tân Á Châu: 056 225 6256</a>
+            <a href="tel:<?php echo esc_attr(preg_replace('/[^0-9]/', '', $mn_d['phone'])); ?>" class="vf-r-phone-link">Hotline Minh Ngân: <?php echo esc_html($mn_d['phone']); ?></a>
             <a href="tel:1900232389" class="vf-r-phone-link">Tổng đài Cứu hộ VinFast: 1900 23 23 89 (Nhánh 1)</a>
             <a href="mailto:support.vn@vinfastauto.com" class="vf-r-email-link">Email: support.vn@vinfastauto.com</a>
 

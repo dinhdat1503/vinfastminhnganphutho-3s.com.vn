@@ -1,277 +1,248 @@
 <?php
 /**
- * Template Name: Đặt lịch dịch vụ - VinFast Vĩnh Phúc
- * Description: Trang form đặt lịch dịch vụ bảo dưỡng & sửa chữa ô tô VinFast chuẩn VinFast Official 4 bước.
+ * Template Name: Đặt lịch dịch vụ - VinFast Minh Ngân
  */
+defined('ABSPATH') || exit;
 
-get_header();
+require_once __DIR__ . '/inc/service-booking.php';
 
-// Process Form submission via PHP Mail / AJAX fallback if submitted directly
-$submitted = false;
-$msg_success = false;
+$dealer = require __DIR__ . '/inc/dealer-profile.php';
+$choices = vfvp_service_booking_choices();
+$now = vfvp_service_booking_now();
+$values = vfvp_service_booking_defaults();
+$errors = [];
+$message = '';
+$status = 0;
+$booking_url = get_permalink() ?: home_url('/dat-lich-dich-vu/');
+$receipt_key = 'vf_booking_receipt';
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['vf_booking_nonce'])) {
-    if (wp_verify_nonce($_POST['vf_booking_nonce'], 'vf_booking_submit')) {
-        $fullname   = sanitize_text_field($_POST['fullname'] ?? '');
-        $phone      = sanitize_text_field($_POST['phone'] ?? '');
-        $email      = sanitize_email($_POST['email'] ?? '');
-        $car_model  = sanitize_text_field($_POST['car_model'] ?? '');
-        $mileage    = sanitize_text_field($_POST['mileage'] ?? '');
-        $plate      = sanitize_text_field($_POST['plate'] ?? '');
-        $services   = isset($_POST['services']) ? array_map('sanitize_text_field', (array)$_POST['services']) : [];
-        $note       = sanitize_textarea_field($_POST['note'] ?? '');
-        $province   = sanitize_text_field($_POST['province'] ?? '');
-        $location_type = sanitize_text_field($_POST['location_type'] ?? '');
-        $date       = sanitize_text_field($_POST['booking_date'] ?? '');
-        $time       = sanitize_text_field($_POST['booking_time'] ?? '');
-
-        $admin_email = get_option('admin_email');
-        $subject = "[ĐẶT LỊCH DỊCH VỤ] Đơn mới từ " . $fullname . " - " . $phone;
-        
-        $body = "THÔNG TIN ĐẶT LỊCH DỊCH VỤ VINFAST VĨNH PHÚC\n";
-        $body .= "----------------------------------------\n";
-        $body .= "1. THÔNG TIN KHÁCH HÀNG:\n";
-        $body .= "- Họ tên: " . $fullname . "\n";
-        $body .= "- Số điện thoại: " . $phone . "\n";
-        $body .= "- Email: " . $email . "\n\n";
-
-        $body .= "2. THÔNG TIN XE:\n";
-        $body .= "- Mẫu xe: " . $car_model . "\n";
-        $body .= "- Số Km: " . $mileage . "\n";
-        $body .= "- Biển số xe: " . $plate . "\n\n";
-
-        $body .= "3. DỊCH VỤ YÊU CẦU:\n";
-        $body .= "- Dịch vụ: " . implode(', ', $services) . "\n";
-        $body .= "- Ghi chú: " . $note . "\n\n";
-
-        $body .= "4. ĐỊA ĐIỂM & THỜI GIAN:\n";
-        $body .= "- Địa điểm: " . $province . " (" . $location_type . ")\n";
-        $body .= "- Thời gian: " . $date . " lúc " . $time . "\n";
-
-        $headers = ['Content-Type: text/plain; charset=UTF-8', 'From: VinFast Tân Á Châu <no-reply@' . $_SERVER['HTTP_HOST'] . '>'];
-        
-        wp_mail($admin_email, $subject, $body, $headers);
-        $submitted = true;
-        $msg_success = true;
+if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST'
+    && (isset($_POST['vf_booking_request']) || isset($_POST['vf_booking_nonce']))) {
+    nocache_headers();
+    [$values, $errors, $message, $status] = vfvp_service_booking_result(wp_unslash($_POST), $choices, $now, $dealer);
+    if (str_contains($_SERVER['HTTP_ACCEPT'] ?? '', 'application/json')) {
+        if ($status === 200) {
+            wp_send_json_success(['message' => $message], 200);
+        }
+        wp_send_json_error(['message' => $message, 'fields' => $errors], $status);
+    }
+    if ($status === 200) {
+        // Redirect native submissions so refreshing the confirmation cannot send the form again.
+        $receipt = wp_generate_uuid4();
+        if (set_transient($receipt_key . '_' . $receipt, 1, 120)
+            && wp_safe_redirect(add_query_arg($receipt_key, $receipt, $booking_url), 303)) {
+            exit;
+        }
+    }
+    status_header($status);
+} else {
+    $receipt = $_GET[$receipt_key] ?? '';
+    if (is_string($receipt) && wp_is_uuid($receipt, 4)) {
+        nocache_headers();
+        $transient = $receipt_key . '_' . $receipt;
+        if (get_transient($transient) && delete_transient($transient)) {
+            $status = 200;
+            $message = vfvp_service_booking_confirmation();
+        }
     }
 }
+
+$input_errors = static function ($field) use ($errors) {
+    if (isset($errors[$field])) {
+        echo ' aria-invalid="true"';
+    }
+    echo ' aria-describedby="vf-b-error-' . esc_attr($field) . '"';
+};
+$field_error = static function ($field) use ($errors) {
+    printf(
+        '<p id="vf-b-error-%s" class="vf-b-error" data-vf-booking-error%s>%s</p>',
+        esc_attr($field),
+        isset($errors[$field]) ? '' : ' hidden',
+        esc_html($errors[$field] ?? '')
+    );
+};
+$step_titles = ['Thông tin xe', 'Chọn dịch vụ', 'Chọn thời gian', 'Xác nhận liên hệ'];
+$assets_url = get_stylesheet_directory_uri() . '/assets';
+wp_enqueue_style('vf-service-booking', $assets_url . '/css/service-booking.css', [], filemtime(__DIR__ . '/assets/css/service-booking.css'));
+wp_enqueue_script('vf-service-booking', $assets_url . '/js/service-booking.js', [], filemtime(__DIR__ . '/assets/js/service-booking.js'), true);
+get_header();
 ?>
 
-<div class="vf-b-page-wrapper">
-  <div class="container vf-b-container">
-    
-    <h1 class="vf-b-main-title">ĐẶT LỊCH DỊCH VỤ</h1>
+<div class="vf-b-page-wrapper vf-b-wizard" lang="vi">
+    <div class="vf-b-container">
+        <h1 class="vf-b-main-title">Đặt lịch bảo dưỡng VinFast</h1>
 
-    <?php if ($submitted && $msg_success): ?>
-      <div class="vf-b-alert success">
-        <h3>Cảm ơn Quý khách! Đơn đặt lịch dịch vụ đã được gửi thành công.</h3>
-        <p>Bộ phận Chăm sóc khách hàng VinFast Vĩnh Phúc sẽ liên hệ xác nhận trong thời gian sớm nhất.</p>
-      </div>
-    <?php endif; ?>
+        <div class="vf-b-card">
+            <div class="vf-b-status<?php echo $status === 200 ? ' is-success' : ($message !== '' ? ' is-error' : ''); ?>"
+                data-vf-booking-status role="status" tabindex="-1"><?php echo esc_html($message); ?></div>
 
-    <form method="POST" action="" class="vf-b-form" enctype="multipart/form-data" id="vfBookingForm">
-      <?php wp_nonce_field('vf_booking_submit', 'vf_booking_nonce'); ?>
+            <a class="vf-b-restart" href="<?php echo esc_url($booking_url); ?>" data-vf-booking-restart
+                <?php echo $status === 200 ? '' : 'hidden'; ?>>Gửi yêu cầu khác</a>
 
-      <div class="vf-b-form-grid">
-        
-        <!-- ROW 1 - COL 1: 1. THÔNG TIN KHÁCH HÀNG -->
-        <div class="vf-b-block">
-          <div class="vf-b-block-header">
-            <span class="vf-b-step-badge">1</span>
-            <h2>Thông tin khách hàng</h2>
-          </div>
+            <?php if ($status !== 200) : ?>
+                <ol class="vf-b-progress" data-vf-booking-progress aria-label="Các bước đặt lịch" hidden>
+                    <?php foreach ($step_titles as $index => $title) : ?>
+                        <li><span aria-hidden="true"><?php echo esc_html((string) ($index + 1)); ?></span><?php echo esc_html($title); ?></li>
+                    <?php endforeach; ?>
+                </ol>
 
-          <div class="vf-b-field">
-            <label>Họ tên <span>*</span></label>
-            <div class="vf-b-input-wrap">
-              <input type="text" name="fullname" placeholder="Nhập họ và tên" maxlength="80" required id="vfFullname">
-              <span class="vf-b-char-counter"><span id="vfNameCount">0</span>/80</span>
-            </div>
-          </div>
+                <form action="<?php echo esc_url($booking_url); ?>" method="post" data-vf-booking-form
+                    data-request-error="<?php echo esc_attr('Chưa xác nhận được yêu cầu. Vui lòng gọi ' . $dealer['phone'] . ' để kiểm tra.'); ?>">
+                    <input type="hidden" name="vf_booking_request" value="1">
+                    <?php wp_nonce_field('vf_booking_submit', 'vf_booking_nonce', false); ?>
 
-          <div class="vf-b-field">
-            <label>Số điện thoại <span>*</span></label>
-            <input type="tel" name="phone" placeholder="Tối thiểu 10 chữ số" required pattern="[0-9]{10,11}">
-          </div>
+                    <section class="vf-b-block" data-vf-booking-step aria-labelledby="vf-b-step-1">
+                        <h2 id="vf-b-step-1" tabindex="-1"><?php echo esc_html($step_titles[0]); ?></h2>
+                        <div class="vf-b-field" data-vf-booking-field="car_model">
+                            <label for="vf-b-model">Mẫu xe</label>
+                            <select id="vf-b-model" name="vf_booking[car_model]" required<?php $input_errors('car_model'); ?>>
+                                <option value="">Chọn mẫu xe</option>
+                                <?php foreach ($choices['models'] as $group => $models) : ?>
+                                    <optgroup label="<?php echo esc_attr($group); ?>">
+                                        <?php foreach ($models as $key => $model) : ?>
+                                            <option value="<?php echo esc_attr($key); ?>" <?php selected($values['car_model'], $key); ?>><?php echo esc_html($model); ?></option>
+                                        <?php endforeach; ?>
+                                    </optgroup>
+                                <?php endforeach; ?>
+                            </select>
+                            <?php if (!$choices['models']) : ?>
+                                <p class="vf-b-help">Hiện chưa có mẫu xe nhận đặt lịch trực tuyến. Vui lòng gọi <?php echo esc_html($dealer['phone']); ?>.</p>
+                            <?php endif; ?>
+                            <?php $field_error('car_model'); ?>
+                        </div>
+                        <div class="vf-b-fields">
+                            <div class="vf-b-field" data-vf-booking-field="plate">
+                                <label for="vf-b-plate">Biển số xe</label>
+                                <input type="text" id="vf-b-plate" name="vf_booking[plate]" value="<?php echo esc_attr($values['plate']); ?>"
+                                    maxlength="24" autocapitalize="characters" required<?php $input_errors('plate'); ?>>
+                                <?php $field_error('plate'); ?>
+                            </div>
+                            <div class="vf-b-field" data-vf-booking-field="mileage">
+                                <label for="vf-b-mileage">Số km đã đi (không bắt buộc)</label>
+                                <input type="text" id="vf-b-mileage" name="vf_booking[mileage]" value="<?php echo esc_attr($values['mileage']); ?>"
+                                    inputmode="numeric" pattern="[0-9]+(?:[ .,][0-9]{3})*" maxlength="16"<?php $input_errors('mileage'); ?>>
+                                <?php $field_error('mileage'); ?>
+                            </div>
+                        </div>
+                    </section>
 
-          <div class="vf-b-field">
-            <label>Email <span>*</span></label>
-            <input type="email" name="email" placeholder="vidu@gmail.com" required>
-          </div>
+                    <section class="vf-b-block" data-vf-booking-step aria-labelledby="vf-b-step-2">
+                        <h2 id="vf-b-step-2" tabindex="-1"><?php echo esc_html($step_titles[1]); ?></h2>
+                        <fieldset class="vf-b-field" data-vf-booking-field="services">
+                            <legend>Hạng mục cần thực hiện</legend>
+                            <div class="vf-b-checkbox-list">
+                                <?php foreach ($choices['services'] as $service) : ?>
+                                    <label class="vf-b-choice">
+                                        <input type="checkbox" name="vf_booking[services][]" value="<?php echo esc_attr($service); ?>"
+                                            <?php checked(in_array($service, $values['services'], true)); ?><?php $input_errors('services'); ?>>
+                                        <?php echo esc_html($service); ?>
+                                    </label>
+                                <?php endforeach; ?>
+                            </div>
+                            <?php $field_error('services'); ?>
+                        </fieldset>
+                        <div class="vf-b-field" data-vf-booking-field="note">
+                            <label for="vf-b-note">Ghi chú cho xưởng (không bắt buộc)</label>
+                            <textarea id="vf-b-note" name="vf_booking[note]" rows="3" maxlength="500"<?php $input_errors('note'); ?>><?php echo esc_textarea($values['note']); ?></textarea>
+                            <?php $field_error('note'); ?>
+                        </div>
+                    </section>
+
+                    <section class="vf-b-block" data-vf-booking-step aria-labelledby="vf-b-step-3">
+                        <h2 id="vf-b-step-3" tabindex="-1"><?php echo esc_html($step_titles[2]); ?></h2>
+                        <div class="vf-b-fields">
+                            <div class="vf-b-field" data-vf-booking-field="province">
+                                <label for="vf-b-region">Khu vực</label>
+                                <select id="vf-b-region" name="vf_booking[province]" required<?php $input_errors('province'); ?>>
+                                    <option value="">Chọn khu vực</option>
+                                    <?php foreach ($choices['regions'] as $region) : ?>
+                                        <option value="<?php echo esc_attr($region); ?>" <?php selected($values['province'], $region); ?>><?php echo esc_html($region); ?></option>
+                                    <?php endforeach; ?>
+                                </select>
+                                <?php $field_error('province'); ?>
+                            </div>
+                            <div class="vf-b-field" data-vf-booking-field="location_type">
+                                <label for="vf-b-location">Hình thức bảo dưỡng</label>
+                                <select id="vf-b-location" name="vf_booking[location_type]" required<?php $input_errors('location_type'); ?>>
+                                    <option value="">Chọn hình thức</option>
+                                    <?php foreach ($choices['locations'] as $value => $location) : ?>
+                                        <option value="<?php echo esc_attr($value); ?>" <?php selected($values['location_type'], $value); ?>><?php echo esc_html($location); ?></option>
+                                    <?php endforeach; ?>
+                                </select>
+                                <?php $field_error('location_type'); ?>
+                            </div>
+                        </div>
+                        <div class="vf-b-fields">
+                            <div class="vf-b-field" data-vf-booking-field="booking_date">
+                                <label for="vf-b-date">Ngày mong muốn</label>
+                                <input type="date" id="vf-b-date" name="vf_booking[booking_date]" min="<?php echo esc_attr($now->format('Y-m-d')); ?>"
+                                    value="<?php echo esc_attr($values['booking_date']); ?>" required<?php $input_errors('booking_date'); ?>>
+                                <?php $field_error('booking_date'); ?>
+                            </div>
+                            <div class="vf-b-field" data-vf-booking-field="booking_time">
+                                <label for="vf-b-time">Giờ mong muốn (giờ Việt Nam)</label>
+                                <input type="time" id="vf-b-time" name="vf_booking[booking_time]" value="<?php echo esc_attr($values['booking_time']); ?>"
+                                    required<?php $input_errors('booking_time'); ?>>
+                                <?php $field_error('booking_time'); ?>
+                            </div>
+                        </div>
+                        <p class="vf-b-help">Xưởng dịch vụ sẽ gọi lại để xác nhận lịch hẹn.</p>
+                    </section>
+
+                    <section class="vf-b-block" data-vf-booking-step aria-labelledby="vf-b-step-4">
+                        <h2 id="vf-b-step-4" tabindex="-1"><?php echo esc_html($step_titles[3]); ?></h2>
+                        <dl class="vf-b-review" data-vf-booking-review hidden>
+                            <dt>Mẫu xe</dt><dd data-vf-review-model></dd>
+                            <dt>Dịch vụ</dt><dd data-vf-review-services></dd>
+                            <dt>Thời gian</dt><dd data-vf-review-time></dd>
+                        </dl>
+                        <div class="vf-b-field" data-vf-booking-field="fullname">
+                            <label for="vf-b-name">Họ và tên</label>
+                            <input type="text" id="vf-b-name" name="vf_booking[fullname]" autocomplete="name" maxlength="80"
+                                value="<?php echo esc_attr($values['fullname']); ?>" required<?php $input_errors('fullname'); ?>>
+                            <?php $field_error('fullname'); ?>
+                        </div>
+                        <div class="vf-b-fields">
+                            <div class="vf-b-field" data-vf-booking-field="phone">
+                                <label for="vf-b-phone">Số điện thoại</label>
+                                <input type="tel" id="vf-b-phone" name="vf_booking[phone]" autocomplete="tel" maxlength="24"
+                                    value="<?php echo esc_attr($values['phone']); ?>" required<?php $input_errors('phone'); ?>>
+                                <?php $field_error('phone'); ?>
+                            </div>
+                            <div class="vf-b-field" data-vf-booking-field="email">
+                                <label for="vf-b-email">Email</label>
+                                <input type="email" id="vf-b-email" name="vf_booking[email]" autocomplete="email" maxlength="254"
+                                    value="<?php echo esc_attr($values['email']); ?>" required<?php $input_errors('email'); ?>>
+                                <?php $field_error('email'); ?>
+                            </div>
+                        </div>
+                        <div class="vf-b-field" data-vf-booking-field="terms">
+                            <label class="vf-b-choice">
+                                <input type="checkbox" name="vf_booking[terms]" value="1" required
+                                    <?php checked($values['terms'], '1'); ?><?php $input_errors('terms'); ?>>
+                                Tôi đồng ý để đại lý dùng thông tin trên để xử lý yêu cầu đặt lịch.
+                            </label>
+                            <a class="vf-b-privacy" href="<?php echo esc_url(home_url('/chinh-sach-bao-mat/')); ?>"
+                                target="_blank" rel="noopener">Đọc chính sách bảo mật (mở tab mới)</a>
+                            <?php $field_error('terms'); ?>
+                        </div>
+                    </section>
+
+                    <div class="vf-b-actions">
+                        <button class="vf-b-back" type="button" data-vf-booking-back hidden>Quay lại</button>
+                        <button type="button" data-vf-booking-next hidden>Tiếp tục</button>
+                        <button type="submit" data-vf-booking-submit>Gửi yêu cầu</button>
+                    </div>
+                </form>
+            <?php endif; ?>
         </div>
 
-        <!-- ROW 1 - COL 2: 2. THÔNG TIN XE -->
-        <div class="vf-b-block">
-          <div class="vf-b-block-header">
-            <span class="vf-b-step-badge">2</span>
-            <h2>Thông tin xe</h2>
-          </div>
-
-          <div class="vf-b-field">
-            <label>Mẫu xe <span>*</span></label>
-            <select name="car_model" required>
-              <option value="">Lựa chọn</option>
-              <optgroup label="Ô tô điện cá nhân">
-                <option value="VF 3">VF 3</option>
-                <option value="VF 5">VF 5</option>
-                <option value="VF 6">VF 6</option>
-                <option value="VF MPV 7">VF MPV 7</option>
-                <option value="VF 7">VF 7</option>
-                <option value="VF 8">VF 8</option>
-                <option value="VF 8 The All New">VF 8 The All New</option>
-                <option value="VF 9">VF 9</option>
-              </optgroup>
-              <optgroup label="Dòng xe dịch vụ & Thương mại">
-                <option value="Minio Green">Minio Green</option>
-                <option value="Herio Green">Herio Green</option>
-                <option value="Nerio Green">Nerio Green</option>
-                <option value="Limo Green">Limo Green</option>
-                <option value="EC Van">EC Van</option>
-              </optgroup>
-            </select>
-          </div>
-
-          <div class="vf-b-field">
-            <label>Số Km</label>
-            <input type="text" name="mileage" placeholder="Nhập số km trên phương tiện của quý khách">
-          </div>
-
-          <div class="vf-b-field">
-            <label>Biển số xe <span>*</span></label>
-            <input type="text" name="plate" placeholder="Nhập biển số xe" required>
-          </div>
-        </div>
-
-        <!-- ROW 2 - COL 1: 3. DỊCH VỤ -->
-        <div class="vf-b-block">
-          <div class="vf-b-block-header">
-            <span class="vf-b-step-badge">3</span>
-            <h2>Dịch vụ</h2>
-          </div>
-
-          <div class="vf-b-field">
-            <label>Dịch vụ <span>*</span></label>
-            <div class="vf-b-checkbox-list">
-              
-              <label class="vf-b-checkbox-item">
-                <div class="vf-b-cb-left">
-                  <input type="checkbox" name="services[]" value="Bảo dưỡng" checked>
-                  <span>Bảo dưỡng</span>
-                </div>
-                <a href="<?php echo esc_url(home_url('/dich-vu-bao-duong/')); ?>" target="_blank" class="vf-b-detail-link">Thêm chi tiết</a>
-              </label>
-
-              <label class="vf-b-checkbox-item">
-                <div class="vf-b-cb-left">
-                  <input type="checkbox" name="services[]" value="Sửa chữa chung">
-                  <span>Sửa chữa chung</span>
-                </div>
-                <a href="<?php echo esc_url(home_url('/dich-vu-sua-chua/')); ?>" target="_blank" class="vf-b-detail-link">Thêm chi tiết</a>
-              </label>
-
-              <label class="vf-b-checkbox-item">
-                <div class="vf-b-cb-left">
-                  <input type="checkbox" name="services[]" value="Đồng sơn">
-                  <span>Đồng sơn</span>
-                </div>
-                <a href="<?php echo esc_url(home_url('/dich-vu-sua-chua/#phan-loai')); ?>" target="_blank" class="vf-b-detail-link">Thêm chi tiết</a>
-              </label>
-
-            </div>
-          </div>
-
-          <div class="vf-b-field">
-            <label>Ghi chú</label>
-            <textarea name="note" placeholder="Cụ thể yêu cầu VinFast hỗ trợ" rows="3"></textarea>
-          </div>
-
-          <div class="vf-b-field">
-            <label>Tải ảnh lên (tối đa 5 ảnh)</label>
-            <div class="vf-b-upload-box">
-              <input type="file" name="upload_photos[]" multiple accept="image/*" id="vfUploadInput" class="vf-b-file-input">
-              <label for="vfUploadInput" class="vf-b-upload-label">+</label>
-            </div>
-          </div>
-        </div>
-
-        <!-- ROW 2 - COL 2: 4. ĐỊA ĐIỂM VÀ THỜI GIAN -->
-        <div class="vf-b-block">
-          <div class="vf-b-block-header">
-            <span class="vf-b-step-badge">4</span>
-            <h2>Địa điểm và Thời gian</h2>
-          </div>
-
-          <div class="vf-b-field">
-            <label>Tại <span>*</span></label>
-            <div class="vf-b-select-row">
-              <select name="province" required>
-                <option value="Vĩnh Phúc">Vĩnh Phúc</option>
-                <option value="Hà Nội">Hà Nội</option>
-                <option value="Phú Thọ">Phú Thọ</option>
-                <option value="Tỉnh thành khác">Tỉnh thành khác</option>
-              </select>
-              <select name="district">
-                <option value="TP. Vĩnh Yên">TP. Vĩnh Yên</option>
-                <option value="TP. Phúc Yên">TP. Phúc Yên</option>
-                <option value="Bình Xuyên">Bình Xuyên</option>
-                <option value="Yên Lạc">Yên Lạc</option>
-                <option value="Vĩnh Tường">Vĩnh Tường</option>
-              </select>
-            </div>
-          </div>
-
-          <div class="vf-b-field">
-            <div class="vf-b-radio-row">
-              <label class="vf-b-radio-item">
-                <input type="radio" name="location_type" value="Xưởng dịch vụ VinFast Vĩnh Phúc" checked>
-                <span>Xưởng dịch vụ VinFast Vĩnh Phúc</span>
-              </label>
-              <label class="vf-b-radio-item">
-                <input type="radio" name="location_type" value="Dịch vụ sửa chữa lưu động Mobile Service">
-                <span>Dịch vụ sửa chữa lưu động</span>
-              </label>
-            </div>
-          </div>
-
-          <div class="vf-b-field">
-            <label>Thời gian <span>*</span></label>
-            <div class="vf-b-time-row">
-              <input type="date" name="booking_date" required min="<?php echo date('Y-m-d'); ?>">
-              <input type="time" name="booking_time" required value="08:30">
-            </div>
-          </div>
-
-          <div class="vf-b-field" style="margin-top: 24px;">
-            <label class="vf-b-terms-label">
-              <input type="checkbox" name="terms" required checked>
-              <span>Tôi đồng ý cho phép Công ty TNHH Kinh doanh Thương mại và Dịch vụ VinFast xử lý dữ liệu cá nhân của tôi và các thông tin khác do tôi cung cấp cho mục đích và theo phương thức được mô tả chi tiết tại <a href="<?php echo esc_url(home_url('/chinh-sach-bao-hanh/')); ?>" target="_blank">Chính sách Bảo vệ Dữ liệu cá nhân</a>.</span>
-            </label>
-          </div>
-
-          <div class="vf-b-submit-wrap">
-            <button type="submit" class="vf-b-btn-submit vf-anim-btn">Gửi yêu cầu</button>
-          </div>
-
-        </div>
-
-      </div>
-    </form>
-
-  </div>
+        <aside class="vf-b-warranty" aria-labelledby="vf-b-warranty-title">
+            <h2 id="vf-b-warranty-title">Bảo hành chính hãng</h2>
+            <p>VF 7 sử dụng tiêu chuẩn được bảo hành 10 năm hoặc 200.000 km, tùy điều kiện nào đến trước. Thời hạn thay đổi theo mẫu xe và mục đích sử dụng.</p>
+            <a href="https://vinfastauto.com/vn_vi/cau-hoi-thuong-gap/cau-hoi-xe-o-to/san-pham/vf-7">Xem thông tin bảo hành VF 7 trên VinFast</a>
+        </aside>
+    </div>
 </div>
 
-<script>
-document.addEventListener('DOMContentLoaded', function() {
-  var nameInput = document.getElementById('vfFullname');
-  var nameCount = document.getElementById('vfNameCount');
-
-  if (nameInput && nameCount) {
-    nameInput.addEventListener('input', function() {
-      nameCount.textContent = nameInput.value.length;
-    });
-  }
-});
-</script>
-
-<?php
-get_footer();
+<?php get_footer(); ?>

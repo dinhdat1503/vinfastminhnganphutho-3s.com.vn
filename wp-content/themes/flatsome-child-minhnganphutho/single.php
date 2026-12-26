@@ -1,6 +1,6 @@
 <?php
 /**
- * Single Post Template for VinFast Vĩnh Phúc
+ * Single Post Template for VinFast Minh Ngân Phú Thọ
  */
 defined('ABSPATH') || exit;
 get_header();
@@ -199,7 +199,7 @@ $uploads_url = content_url('/uploads/official_cars/common/');
       <h1 class="vf-single-post-title"><?php the_title(); ?></h1>
       <div class="vf-single-post-meta">
         <span>📅 Ngày đăng: <?php echo get_the_date('d/m/Y'); ?></span>
-        <span>✍️ Tác giả: VinFast Tân Á Châu</span>
+        <span>✍️ Tác giả: <?php echo esc_html(function_exists('vfvp_get_dealer_profile') ? vfvp_get_dealer_profile()['name'] : 'VinFast Minh Ngân Phú Thọ 3S'); ?></span>
       </div>
     </div>
   </div>

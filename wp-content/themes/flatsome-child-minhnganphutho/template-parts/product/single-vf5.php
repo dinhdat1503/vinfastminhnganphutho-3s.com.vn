@@ -19,6 +19,20 @@ if (!did_action('get_header')) {
 }
 
 $uploads_url = content_url('/uploads/official_cars/vf5');
+$vf_product_id = (int) ($vf_product_context['post_id'] ?? 0);
+$vf_dyn_cfg = function_exists('vfvp_build_dynamic_product_config')
+    ? vfvp_build_dynamic_product_config($vf_product_id, [
+        'main_price_id'      => 'vf5DynamicPrice',
+        'subnav_price_id'    => 'subnav-price-display-vf5',
+        'battery_thue_label' => 'Thuê Pin Hàng Tháng',
+        'model_param'        => 'vf5',
+    ])
+    : ['variants' => [], 'has_battery_purchase' => false, 'default_variant_id' => '', 'default_battery' => 'thue', 'initial_price' => 'Liên hệ nhận báo giá', 'main_price_id' => 'vf5DynamicPrice', 'subnav_price_id' => 'subnav-price-display-vf5', 'model_param' => 'vf5'];
+$vf_tpl_ctx        = $vf_dyn_cfg;
+$start_price       = $vf_dyn_cfg['initial_price'];
+$vf2_initial_price = $vf_dyn_cfg['initial_price'];
+$vf5_initial_price = $vf_dyn_cfg['initial_price'];
+$vf6_initial_price = $vf_dyn_cfg['initial_price'];
 ?>
 
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.css" />
@@ -197,7 +211,7 @@ $uploads_url = content_url('/uploads/official_cars/vf5');
 <!-- Sticky Subnav Bar -->
 <div class="vf-subnav" id="vf5StickySubnav">
   <div class="vf-subnav-inner">
-    <div class="vf-subnav-title">VinFast VF 5</div>
+    <div class="vf-subnav-title"><?php echo esc_html($vf_product_context['name'] ?? 'VinFast VF 5'); ?></div>
     <ul class="vf-subnav-links">
       <li><a href="#tong-quan" class="active">Tổng quan</a></li>
       <li><a href="#ngoai-that">Ngoại thất</a></li>
@@ -210,9 +224,9 @@ $uploads_url = content_url('/uploads/official_cars/vf5');
     <div class="vf-subnav-actions">
       <div class="vf-subnav-price-wrap">
         <span class="vf-subnav-price-label" style="font-size:11px; color:#64748B;">Giá niêm yết từ</span>
-        <span class="vf-subnav-price-val" id="subnav-price-display-vf5">496.000.000 VNĐ</span>
+        <span class="vf-subnav-price-val" id="subnav-price-display-vf5"><?php echo esc_html($vf5_initial_price); ?></span>
       </div>
-      <a href="<?php echo esc_url(home_url('/dat-coc-xe/?car=vf5')); ?>" class="vf-btn vf-btn-primary">ĐẶT CỌC NGAY</a>
+      <a href="<?php echo esc_url(home_url('/bao-gia-lan-banh/')); ?>" class="vf-btn vf-btn-primary" onclick="if(typeof vfOpenQuoteModal==='function'){vfOpenQuoteModal('VinFast VF 5');return false;}">NHẬN BÁO GIÁ</a>
     </div>
   </div>
 </div>
@@ -230,7 +244,7 @@ $uploads_url = content_url('/uploads/official_cars/vf5');
     <p class="vf9-hero-desc">VinFast VF 5 Plus là mẫu A-SUV điện hiện đại sở hữu thiết kế năng động, phối màu thời thượng, trang bị công nghệ an toàn hàng đầu cùng chi phí vận hành siêu tiết kiệm.</p>
     <div style="display: flex; gap: 16px;">
       <a href="#configurator" class="vf-btn vf-btn-primary">TÙY CHỈNH CẤU HÌNH XE</a>
-      <a href="<?php echo esc_url(home_url('/du-toan-tra-gop/')); ?>" class="vf-btn vf-btn-outline" style="color:#fff; border-color:#fff;">DỰ TOÁN TRẢ GÓP</a>
+      <a href="<?php echo esc_url(home_url('/du-toan-chi-phi/')); ?>" class="vf-btn vf-btn-outline" style="color:#fff; border-color:#fff;">DỰ TOÁN TRẢ GÓP</a>
     </div>
   </div>
 </section>
@@ -272,16 +286,7 @@ $uploads_url = content_url('/uploads/official_cars/vf5');
 
         <!-- Chọn Phiên Bản & Pin -->
         <div>
-          <div class="vf9-option-group-title">Chọn phiên bản trang bị:</div>
-          <div class="vf9-toggle-group" style="margin-bottom: 16px;">
-            <button class="vf9-toggle-btn active" onclick="setVF5Version('standard', this)">VF 5</button>
-          </div>
-
-          <div class="vf9-option-group-title">Hình thức sở hữu Pin:</div>
-          <div class="vf9-toggle-group">
-            <button class="vf9-toggle-btn active" onclick="setVF5Battery('thue', this)">Thuê Pin Hàng Tháng</button>
-            <button class="vf9-toggle-btn" onclick="setVF5Battery('mua', this)">Mua Đứt Pin</button>
-          </div>
+          <?php if (function_exists('vfvp_render_dynamic_variant_controls')) { vfvp_render_dynamic_variant_controls($vf_dyn_cfg); } ?>
         </div>
 
       </div>
@@ -290,12 +295,12 @@ $uploads_url = content_url('/uploads/official_cars/vf5');
       <div class="vf9-config-price-bar">
         <div>
           <div class="vf9-sec-label" style="margin: 0;">Giá niêm yết xe (Đã bao gồm VAT):</div>
-          <div class="vf9-price-amount" id="vf5DynamicPrice">496.000.000 VNĐ</div>
+          <div class="vf9-price-amount" id="vf5DynamicPrice"><?php echo esc_html($vf5_initial_price); ?></div>
           <div style="font-size: 12px; color: #64748B;">*Ưu đãi đăng ký ngay hôm nay để nhận voucher chính hãng VinFast</div>
         </div>
         <div style="display: flex; gap: 12px;">
-          <a href="<?php echo esc_url(home_url('/du-toan-tra-gop/')); ?>" class="vf-btn vf-btn-outline">DỰ TOÁN CHI PHÍ</a>
-          <button type="button" class="vf-btn vf-btn-primary" onclick="goToDepositPage('vf5')">ĐẶT CỌC ONLINE</button>
+          <a href="<?php echo esc_url(home_url('/du-toan-chi-phi/')); ?>" class="vf-btn vf-btn-outline">DỰ TOÁN CHI PHÍ</a>
+          <button type="button" class="vf-btn vf-btn-primary" onclick="if(typeof vfOpenQuoteModal==='function'){vfOpenQuoteModal('VinFast VF 5');}else{window.location.href='<?php echo esc_url(home_url('/bao-gia-lan-banh/')); ?>';}">NHẬN BÁO GIÁ</button>
         </div>
       </div>
 
@@ -629,7 +634,7 @@ $uploads_url = content_url('/uploads/official_cars/vf5');
 
             <div class="vf-result-cta">
               <a href="/dat-lich-lai-thu/" class="btn-laithu">🚗 Đặt Lịch Lái Thử</a>
-              <a href="/du-toan-tra-gop/" class="btn-dutoan">📊 Dự Toán Trả Góp</a>
+              <a href="/du-toan-chi-phi/" class="btn-dutoan">📊 Dự Toán Trả Góp</a>
             </div>
           </div>
         </div>
@@ -691,32 +696,7 @@ $uploads_url = content_url('/uploads/official_cars/vf5');
 <script>
   AOS.init({ duration: 800, once: true });
 
-  const vf5Prices = {
-    plus: { thue: '496.000.000 VNĐ', mua: '548.000.000 VNĐ' }
-  };
-
-  let currentVF5Version = 'plus';
-  let currentVF5Battery = 'thue';
-
-  function updateVF5Price() {
-    const priceText = vf5Prices[currentVF5Version][currentVF5Battery];
-    document.getElementById('vf5DynamicPrice').textContent = priceText;
-    document.getElementById('subnav-price-display-vf5').textContent = priceText;
-  }
-
-  function setVF5Version(ver, btn) {
-    currentVF5Version = ver;
-    btn.parentNode.querySelectorAll('.vf9-toggle-btn').forEach(b => b.classList.remove('active'));
-    btn.classList.add('active');
-    updateVF5Price();
-  }
-
-  function setVF5Battery(bat, btn) {
-    currentVF5Battery = bat;
-    btn.parentNode.querySelectorAll('.vf9-toggle-btn').forEach(b => b.classList.remove('active'));
-    btn.classList.add('active');
-    updateVF5Price();
-  }
+  // Giá & phiên bản được điều khiển động bởi vfvp_render_dynamic_variant_controls()
 
   // Đổi màu xe VF 5 Real-time Cutouts
   document.querySelectorAll('.vf9-color-dot').forEach(dot => {
@@ -738,29 +718,6 @@ $uploads_url = content_url('/uploads/official_cars/vf5');
     });
   });
 
-  // Sticky Subnav Scroll
-  window.addEventListener('scroll', function() {
-    const subnav = document.getElementById('vf5StickySubnav');
-    if (window.scrollY > 100) {
-      subnav.classList.add('active');
-      document.body.classList.add('vf-hide-main-header');
-      var _hdr = document.getElementById('header');
-      var _hdrW = document.querySelector('.header-wrapper');
-      var _hdrM = document.querySelector('.header-main');
-      if (_hdr) _hdr.style.setProperty('display', 'none', 'important');
-      if (_hdrW) _hdrW.style.setProperty('display', 'none', 'important');
-      if (_hdrM) _hdrM.style.setProperty('display', 'none', 'important');
-    } else {
-      subnav.classList.remove('active');
-      document.body.classList.remove('vf-hide-main-header');
-      var _hdr = document.getElementById('header');
-      var _hdrW = document.querySelector('.header-wrapper');
-      var _hdrM = document.querySelector('.header-main');
-      if (_hdr) _hdr.style.removeProperty('display');
-      if (_hdrW) _hdrW.style.removeProperty('display');
-      if (_hdrM) _hdrM.style.removeProperty('display');
-    }
-  });
 
   // Tabs Thông số VF 5
   function switchVF5SpecTab(tabKey, btn) {
@@ -827,7 +784,8 @@ $uploads_url = content_url('/uploads/official_cars/vf5');
     if (colorEl) {
       color = colorEl.textContent.replace(/^[^:]*:\s*/, '').trim();
     }
-    var url = '<?php echo esc_url(home_url('/dat-coc-xe/')); ?>?car=' + encodeURIComponent(slug);
+    if (typeof vfOpenQuoteModal === 'function') { vfOpenQuoteModal('VinFast VF 5'); return; }
+    var url = '<?php echo esc_url(home_url('/bao-gia-lan-banh/')); ?>?car=' + encodeURIComponent(slug);
     if (color) url += '&color=' + encodeURIComponent(color);
     window.location.href = url;
   }

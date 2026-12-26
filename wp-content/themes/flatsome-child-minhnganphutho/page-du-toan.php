@@ -3,19 +3,61 @@
  * Template Name: Dự toán chi phí lăn bánh
  */
 defined('ABSPATH') || exit;
+$dealer_profile = require __DIR__ . '/inc/dealer-profile.php';
+$fee_policy = require __DIR__ . '/inc/cost-estimate-policy.php';
+$fee_labels = [
+    'giaxe'    => 'Giá niêm yết xe',
+    'truocba'  => 'Lệ phí trước bạ lần đầu',
+    'bienso'   => 'Lệ phí cấp đăng ký và biển số',
+    'dangkiem' => 'Hồ sơ miễn kiểm định lần đầu và giấy chứng nhận',
+    'duongbo'  => 'Phí sử dụng đường bộ (12 tháng)',
+    'tnds'     => 'Bảo hiểm TNDS bắt buộc (12 tháng)',
+];
+$fee_note = 'Dự toán cho xe mới đăng ký lần đầu tại Việt Nam. Mức khu vực I áp dụng cho Hà Nội và TP. Hồ Chí Minh, trừ đặc khu. Bảo hiểm tính theo xe chở người không kinh doanh vận tải hoặc xe tải nhẹ theo mẫu đã chọn.';
+$loan_note = 'Lịch trả góp mang tính tham khảo. Lãi suất và số tiền thực trả phụ thuộc chính sách của ngân hàng tại thời điểm vay.';
+
+$collection_groups = vf_catalogue_group_choices()['collection_group'];
+$estimate_cars = [];
+foreach (VF_Vehicle_Repository::get_all_cars() as $slug => $car) {
+    if (($car['status'] ?? '') === 'BLOCKED') {
+        continue;
+    }
+
+    $key = $car['legacy_key'] ?? (empty($car['post_id']) ? $slug : 'product-' . $car['post_id']);
+    $offers = VF_Vehicle_Repository::get_public_price_options_for_car($car);
+    $estimate_cars[$key] = [
+        'slug' => $slug,
+        'name' => sanitize_text_field(wp_specialchars_decode($car['name'], ENT_QUOTES)),
+        'image' => esc_url_raw($car['image'] ?? '', ['http', 'https']),
+        'collection_group' => $car['collection_group'] ?? 'personal',
+        'fee_group' => $car['fee_group'] ?? 'unassigned',
+        'versions' => array_map(static function ($offer) {
+            $offer['name'] = wp_specialchars_decode($offer['name'], ENT_QUOTES);
+            return $offer;
+        }, $offers),
+    ];
+}
+$default_model = isset($estimate_cars['vf5']) ? 'vf5' : array_key_first($estimate_cars);
+
 get_header();
 ?>
 
 <style>
 /* ============================================================
-   DỰ TOÁN CHI PHÍ LĂN BÁNH & TRẢ GÓP VINFAST (VINFAST VĨNH PHÚC)
+   DỰ TOÁN CHI PHÍ LĂN BÁNH & TRẢ GÓP VINFAST
    ============================================================ */
-#vf-print-container {
+#vf-print-container,
+#vf-print-unavailable {
   display: none;
+}
+
+#tra-gop {
+  scroll-margin-top: 110px;
 }
 
 @media print {
   /* Ẩn toàn bộ giao diện Web, sticky bar, mobile bar khi in PDF */
+  #wpadminbar, #menuFixed, .sticky-mobile-bar, .floating-hotline-zalo,
   #header, #footer, header, footer, .vf-calc-page, .vf-quick-action-bar, .vf-quick-bar, .vf-sticky-bar-mobile, .vf-mobile-bar, .vf-sticky-bar, .vf-sticky-item, .vf-footer-bottom, #modal-laythu, .floating-sidebar, .scroll-to-top, .vf-back-to-top, .vf-btn, div[class*="vf-mobile"], div[class*="sticky"] {
     display: none !important;
     opacity: 0 !important;
@@ -27,8 +69,11 @@ get_header();
     top: -9999px !important;
   }
 
-  body {
+  html, body {
     background: #ffffff !important;
+  }
+
+  body {
     margin: 0 !important;
     padding: 0 !important;
     font-family: 'Plus Jakarta Sans', 'Inter', sans-serif !important;
@@ -37,7 +82,8 @@ get_header();
     print-color-adjust: exact !important;
   }
 
-  #vf-print-container {
+  #vf-print-container:not([hidden]),
+  #vf-print-unavailable:not([hidden]) {
     display: block !important;
     width: 100% !important;
     padding: 0 !important;
@@ -52,6 +98,10 @@ get_header();
   }
 
   .vf-print-logo-title {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 6px;
     font-size: 18px;
     font-weight: 800;
     color: #2563eb;
@@ -205,6 +255,14 @@ get_header();
     font-weight: 700;
   }
 
+  .vf-print-schedule-table thead {
+    display: table-header-group;
+  }
+
+  .vf-print-schedule-table tr {
+    break-inside: avoid;
+  }
+
   .vf-print-signatures {
     display: flex !important;
     justify-content: space-between;
@@ -238,8 +296,6 @@ get_header();
   .vf-print-sec4-wrap {
     page-break-before: always !important;
     break-before: page !important;
-    page-break-inside: avoid !important;
-    break-inside: avoid-page !important;
   }
 
   .vf-print-note {
@@ -278,19 +334,6 @@ get_header();
   padding: 0 20px;
 }
 
-.vf-calc-badge {
-  display: inline-block;
-  background: #EFF6FF;
-  color: #2563EB;
-  font-size: 13px;
-  font-weight: 700;
-  padding: 6px 16px;
-  border-radius: 30px;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-  margin-bottom: 12px;
-}
-
 .vf-calc-title {
   font-size: 2.4rem;
   font-weight: 800;
@@ -300,24 +343,17 @@ get_header();
   letter-spacing: -0.5px;
 }
 
-.vf-calc-subtitle {
-  font-size: 1rem;
-  color: #64748B;
-  line-height: 1.6;
-  margin: 0;
-}
-
 /* Main Layout Grid */
 .vf-calc-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 32px;
   align-items: start;
 }
 
 @media (max-width: 991px) {
   .vf-calc-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -345,6 +381,7 @@ get_header();
 .vf-calc-step-num {
   background: #2563EB;
   color: #FFFFFF;
+  flex: 0 0 28px;
   width: 28px;
   height: 28px;
   border-radius: 50%;
@@ -357,7 +394,14 @@ get_header();
 
 /* Form Controls */
 .vf-calc-form-group {
+  min-width: 0;
   margin-bottom: 24px;
+}
+
+fieldset.vf-calc-form-group {
+  margin-inline: 0;
+  padding: 0;
+  border: 0;
 }
 
 .vf-calc-label {
@@ -371,6 +415,8 @@ get_header();
 .vf-calc-select,
 .vf-calc-input {
   width: 100%;
+  min-width: 0;
+  max-width: 100%;
   height: 48px;
   padding: 0 16px;
   font-size: 15px;
@@ -383,6 +429,11 @@ get_header();
   transition: all 0.2s ease;
 }
 
+.vf-calc-select {
+  padding-right: 32px;
+  text-overflow: ellipsis;
+}
+
 .vf-calc-select:focus,
 .vf-calc-input:focus {
   border-color: #2563EB;
@@ -390,10 +441,41 @@ get_header();
   box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
 }
 
+#vf-downpayment {
+  width: 100%;
+  min-height: 36px;
+  margin: 0;
+  accent-color: #2563eb;
+}
+
+.vf-calc-range-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+
+#vf-downpayment-value {
+  flex-shrink: 0;
+  color: #2563eb;
+  font-weight: 800;
+}
+
+.vf-calc-help {
+  font-size: 13px;
+  color: #475569;
+  margin-bottom: 12px;
+}
+
+.vf-calc-pill input:focus-visible + label {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+}
+
 /* Radio Toggle Pills */
 .vf-calc-pill-group {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
 }
 
@@ -401,11 +483,9 @@ get_header();
   grid-template-columns: repeat(3, 1fr);
 }
 
-.vf-calc-pill-5 {
-  grid-template-columns: repeat(5, 1fr);
-}
-
 .vf-calc-pill {
+  display: grid;
+  min-width: 0;
   position: relative;
 }
 
@@ -414,13 +494,15 @@ get_header();
   opacity: 0;
   width: 0;
   height: 0;
+  margin: 0;
 }
 
-.vf-calc-pill label {
+.vf-calc-pill input[type="radio"] + label {
   display: flex;
   align-items: center;
   justify-content: center;
-  height: 44px;
+  min-height: 44px;
+  margin: 0;
   background-color: #F1F5F9;
   color: #475569;
   border: 1.5px solid #E2E8F0;
@@ -430,7 +512,9 @@ get_header();
   cursor: pointer;
   transition: all 0.2s ease;
   text-align: center;
-  padding: 0 8px;
+  padding: 8px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
 }
 
 .vf-calc-pill input[type="radio"]:checked + label {
@@ -452,6 +536,7 @@ get_header();
 
 .vf-calc-car-img {
   max-height: 180px;
+  max-width: 100%;
   width: auto;
   object-fit: contain;
   margin: 0 auto 12px;
@@ -515,7 +600,7 @@ get_header();
 /* Summary Grid Breakdown */
 .vf-calc-summary-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
   margin-bottom: 24px;
 }
@@ -556,6 +641,7 @@ get_header();
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 12px;
   padding: 12px 0;
   border-bottom: 1px dashed #E2E8F0;
   font-size: 14px;
@@ -573,6 +659,7 @@ get_header();
 .vf-calc-fee-val {
   font-weight: 700;
   color: #0F172A;
+  text-align: right;
 }
 
 .vf-calc-fee-val.free {
@@ -585,9 +672,9 @@ get_header();
 
 /* CTA Buttons */
 .vf-calc-actions {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
 }
 
 .vf-calc-actions .vf-btn {
@@ -634,28 +721,75 @@ get_header();
   background-color: #F8FAFC;
 }
 
+.vf-calc-table-hint {
+  display: none;
+}
+
 /* Mobile Responsive */
-@media (max-width: 768px) {
+@media screen and (max-width: 768px) {
   .vf-calc-title {
-    font-size: 1.75rem;
+    font-size: clamp(1.45rem, 6vw, 1.75rem);
+    text-wrap: balance;
+  }
+  .vf-calc-total-val {
+    font-size: clamp(1.4rem, 6.5vw, 2rem);
+    overflow-wrap: anywhere;
   }
   .vf-calc-card,
   .vf-calc-result-card,
   .vf-calc-table-wrap {
-    padding: 20px;
+    padding: clamp(16px, 5vw, 20px);
     border-radius: 12px;
+  }
+  .vf-calc-step-title {
+    font-size: 1.0625rem;
+    line-height: 1.35;
+  }
+  .vf-calc-select,
+  .vf-calc-input {
+    font-size: 16px;
+  }
+  .vf-calc-result-card {
+    position: static;
   }
   .vf-calc-pill-3 {
     grid-template-columns: 1fr;
   }
   .vf-calc-summary-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .vf-calc-fee-item {
+    align-items: flex-start;
+  }
+  .vf-calc-fee-name,
+  .vf-calc-fee-val {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .vf-calc-fee-val {
+    flex: 0 0 44%;
+  }
+  .vf-calc-actions .vf-btn {
+    /* The theme fixes button height and prevents wrapping. */
+    height: auto !important;
+    min-height: 44px;
+    padding: 8px 10px !important;
+    line-height: 1.35 !important;
+    white-space: normal !important;
+    text-align: center;
   }
   .vf-calc-table-scroll {
     overflow-x: auto;
   }
   .vf-calc-table {
     min-width: 600px;
+  }
+}
+
+@media screen and (max-width: 640px) {
+  .vf-calc-table-hint {
+    display: block;
+    margin-bottom: 0;
   }
 }
 </style>
@@ -665,11 +799,7 @@ get_header();
     
     <!-- Header -->
     <div class="vf-calc-header">
-      <span class="vf-calc-badge">Công Cụ Độc Quyền VinFast Tân Á Châu</span>
       <h1 class="vf-calc-title">Dự Toán Chi Phí Lăn Bánh & Trả Góp Xe VinFast</h1>
-      <p class="vf-calc-subtitle">
-        Tính toán chi phí hoàn lăn bánh chính xác và bảng dự toán lịch trả góp ngân hàng hàng tháng cho tất cả các dòng xe ô tô điện VinFast chính hãng.
-      </p>
     </div>
 
     <!-- Calculator Grid -->
@@ -686,26 +816,22 @@ get_header();
 
         <div class="vf-calc-form-group">
           <label class="vf-calc-label" for="vf-select-model">Dòng xe VinFast:</label>
-          <select id="vf-select-model" class="vf-calc-select">
-            <optgroup label="Dòng Xe Ô Tô Điện Cá Nhân">
-              <option value="vf2">VinFast VF 2 (Mini Electric)</option>
-              <option value="vf3">VinFast VF 3 (Xe Điện Thông Minh Mini SUV)</option>
-              <option value="vf5" selected>VinFast VF 5 Plus (A-SUV Đô Thị)</option>
-              <option value="vf6">VinFast VF 6 (B-SUV Đô Thị)</option>
-              <option value="vf7">VinFast VF 7 (C-SUV Thể Thao)</option>
-              <option value="vf8">VinFast VF 8 (D-SUV Đỉnh Cao)</option>
-              <option value="vf8_allnew">VinFast VF 8 The All New</option>
-              <option value="vf9">VinFast VF 9 (E-SUV Đẳng Cấp Sang Trọng)</option>
-              <option value="vfwild">VinFast VF Wild (Bán Tải Điện Địa Hình REEV)</option>
-              <option value="mpv7">VinFast VF MPV 7 (MPV Điện 7 Chỗ)</option>
-            </optgroup>
-            <optgroup label="Dòng Xe Dịch Vụ & Thương Mại">
-              <option value="minio">Minio Green (Xe dịch vụ Mini)</option>
-              <option value="herio">Herio Green (Xe dịch vụ Sedan)</option>
-              <option value="nerio">Nerio Green (Xe dịch vụ SUV)</option>
-              <option value="limo">Limo Green (Xe dịch vụ Limo 7 chỗ)</option>
-              <option value="ecvan">VinFast EC Van (Xe Tải Van Điện)</option>
-            </optgroup>
+          <select id="vf-select-model" class="vf-calc-select" <?php disabled(!$estimate_cars); ?>>
+            <?php foreach ($collection_groups as $group => $label) :
+                $group_cars = array_filter($estimate_cars, static fn($car) => $car['collection_group'] === $group);
+                if (!$group_cars) {
+                    continue;
+                }
+                ?>
+                <optgroup label="<?php echo esc_attr($label); ?>">
+                  <?php foreach ($group_cars as $key => $car) : ?>
+                    <option value="<?php echo esc_attr($key); ?>" <?php selected($key, $default_model); ?>><?php echo esc_html($car['name']); ?></option>
+                  <?php endforeach; ?>
+                </optgroup>
+            <?php endforeach; ?>
+            <?php if (!$estimate_cars) : ?>
+              <option value="">Danh mục xe đang cập nhật</option>
+            <?php endif; ?>
           </select>
         </div>
 
@@ -718,9 +844,9 @@ get_header();
 
         <!-- Car Live Preview -->
         <div class="vf-calc-car-preview">
-          <img id="vf-preview-img" src="" alt="VinFast Car" class="vf-calc-car-img">
-          <div id="vf-preview-name" class="vf-calc-car-name">VinFast VF 5 Plus</div>
-          <div id="vf-preview-price" class="vf-calc-car-price-tag">468.000.000 VNĐ</div>
+          <img id="vf-preview-img" alt="" class="vf-calc-car-img" hidden>
+          <div id="vf-preview-name" class="vf-calc-car-name"><?php echo esc_html($estimate_cars[$default_model]['name'] ?? 'Danh mục xe đang cập nhật'); ?></div>
+          <div id="vf-preview-price" class="vf-calc-car-price-tag">—</div>
         </div>
 
         <!-- Step 2 -->
@@ -729,64 +855,46 @@ get_header();
           <span>Địa Phương Đăng Ký & Chủ Xe</span>
         </div>
 
-        <div class="vf-calc-form-group">
-          <label class="vf-calc-label">Tỉnh / Thành phố đăng ký biển số:</label>
+        <fieldset class="vf-calc-form-group">
+          <legend class="vf-calc-label">Tỉnh / Thành phố đăng ký biển số</legend>
           <div class="vf-calc-pill-group">
             <div class="vf-calc-pill">
-              <input type="radio" id="province-vinhphuc" name="province" value="tinh" checked>
-              <label for="province-vinhphuc">Vĩnh Phúc & Các Tỉnh</label>
+              <input type="radio" id="province-phutho" name="province" value="tinh" checked>
+              <label for="province-phutho">Phú Thọ / Khu vực II</label>
             </div>
             <div class="vf-calc-pill">
               <input type="radio" id="province-hanoi" name="province" value="hanoi">
-              <label for="province-hanoi">Hà Nội / TP. Hồ Chí Minh</label>
+              <label for="province-hanoi">Hà Nội / TP.HCM (Khu vực I)</label>
             </div>
           </div>
-        </div>
+        </fieldset>
 
-        <div class="vf-calc-form-group">
-          <label class="vf-calc-label">Đối tượng đứng tên xe:</label>
+        <fieldset class="vf-calc-form-group">
+          <legend class="vf-calc-label">Đối tượng đứng tên xe</legend>
           <div class="vf-calc-pill-group">
             <div class="vf-calc-pill">
               <input type="radio" id="owner-personal" name="owner" value="canhan" checked>
-              <label for="owner-personal">Cá nhân</label>
+              <label for="owner-personal">Cá nhân / Hộ kinh doanh</label>
             </div>
             <div class="vf-calc-pill">
               <input type="radio" id="owner-company" name="owner" value="doanhnghiep">
-              <label for="owner-company">Doanh nghiệp / Kinh doanh</label>
+              <label for="owner-company">Tổ chức / Doanh nghiệp</label>
             </div>
           </div>
-        </div>
+        </fieldset>
 
         <!-- Step 3 -->
-        <div class="vf-calc-step-title">
+        <div class="vf-calc-step-title" id="tra-gop">
           <span class="vf-calc-step-num">3</span>
           <span>Cấu Hình Vay Trả Góp Ngân Hàng</span>
         </div>
 
         <div class="vf-calc-form-group">
-          <label class="vf-calc-label">Số tiền trả trước (% giá xe):</label>
-          <div class="vf-calc-pill-group vf-calc-pill-5">
-            <div class="vf-calc-pill">
-              <input type="radio" id="down-15" name="downpayment" value="15">
-              <label for="down-15">15%</label>
-            </div>
-            <div class="vf-calc-pill">
-              <input type="radio" id="down-20" name="downpayment" value="20" checked>
-              <label for="down-20">20%</label>
-            </div>
-            <div class="vf-calc-pill">
-              <input type="radio" id="down-30" name="downpayment" value="30">
-              <label for="down-30">30%</label>
-            </div>
-            <div class="vf-calc-pill">
-              <input type="radio" id="down-50" name="downpayment" value="50">
-              <label for="down-50">50%</label>
-            </div>
-            <div class="vf-calc-pill">
-              <input type="radio" id="down-70" name="downpayment" value="70">
-              <label for="down-70">70%</label>
-            </div>
+          <div class="vf-calc-range-heading">
+            <label class="vf-calc-label" for="vf-downpayment">Trả trước (% giá xe)</label>
+            <output id="vf-downpayment-value" for="vf-downpayment">20%</output>
           </div>
+          <input type="range" id="vf-downpayment" name="downpayment" min="20" max="80" step="1" value="20">
         </div>
 
         <div class="vf-calc-form-group">
@@ -804,8 +912,9 @@ get_header();
         </div>
 
         <div class="vf-calc-form-group">
-          <label class="vf-calc-label" for="vf-input-interest">Lãi suất ưu đãi (%/năm):</label>
-          <input type="number" id="vf-input-interest" class="vf-calc-input" value="7.5" step="0.1" min="1" max="20">
+          <label class="vf-calc-label" for="vf-input-interest">Lãi suất giả định (%/năm)</label>
+          <input type="number" id="vf-input-interest" class="vf-calc-input" value="7.5" step="0.1" min="0" max="20" required aria-describedby="vf-interest-help">
+          <p id="vf-interest-help" class="vf-calc-help" aria-live="polite">Nhập từ 0% đến 20%/năm, theo bước 0,1%.</p>
         </div>
 
       </div>
@@ -817,71 +926,50 @@ get_header();
           <!-- Banner Total -->
           <div class="vf-calc-total-banner">
             <div class="vf-calc-total-label">Tổng Chi Phí Lăn Bánh Tạm Tính</div>
-            <div id="vf-res-lanbanh" class="vf-calc-total-val">472.380.700 VNĐ</div>
+            <div id="vf-res-lanbanh" class="vf-calc-total-val">—</div>
           </div>
 
           <!-- Quick Summary Grid -->
           <div class="vf-calc-summary-grid">
             <div class="vf-calc-sum-box">
               <div class="vf-calc-sum-lbl">Trả trước lăn bánh</div>
-              <div id="vf-res-tratruoc" class="vf-calc-sum-num highlight">101.980.700 VNĐ</div>
+              <div id="vf-res-tratruoc" class="vf-calc-sum-num highlight">—</div>
             </div>
             <div class="vf-calc-sum-box">
               <div class="vf-calc-sum-lbl">Vay ngân hàng</div>
-              <div id="vf-res-sotienvay" class="vf-calc-sum-num">374.400.000 VNĐ</div>
+              <div id="vf-res-sotienvay" class="vf-calc-sum-num">—</div>
             </div>
-            <div class="vf-calc-sum-box" style="grid-column: span 2;">
+            <div class="vf-calc-sum-box" style="grid-column: 1 / -1;">
               <div class="vf-calc-sum-lbl">Trả góp tháng đầu tiên (Gốc + Lãi)</div>
-              <div id="vf-res-thangdau" class="vf-calc-sum-num highlight" style="font-size: 1.35rem; color: #2563EB;">8.580.000 VNĐ/tháng</div>
+              <div id="vf-res-thangdau" class="vf-calc-sum-num highlight" style="font-size: 1.35rem; color: #2563EB;">—</div>
             </div>
           </div>
 
           <!-- Detailed Fee Table -->
           <div style="font-weight: 800; font-size: 1rem; color: #0F172A; margin-bottom: 12px;">Chi Tiết Các Khoản Phí Lăn Bánh:</div>
           <ul class="vf-calc-fee-list">
-            <li class="vf-calc-fee-item">
-              <span class="vf-calc-fee-name">Giá niêm yết xe:</span>
-              <span id="vf-fee-giaxe" class="vf-calc-fee-val">468.000.000 VNĐ</span>
-            </li>
-            <li class="vf-calc-fee-item">
-              <span class="vf-calc-fee-name">Lệ phí trước bạ (Ô tô điện 0%):</span>
-              <span class="vf-calc-fee-val free">0 VNĐ (Miễn 100%)</span>
-            </li>
-            <li class="vf-calc-fee-item">
-              <span class="vf-calc-fee-name">Phí cấp biển số:</span>
-              <span id="vf-fee-bienso" class="vf-calc-fee-val">1.000.000 VNĐ</span>
-            </li>
-            <li class="vf-calc-fee-item">
-              <span class="vf-calc-fee-name">Phí đăng kiểm:</span>
-              <span id="vf-fee-dangkiem" class="vf-calc-fee-val">340.000 VNĐ</span>
-            </li>
-            <li class="vf-calc-fee-item">
-              <span class="vf-calc-fee-name">Phí bảo trì đường bộ (1 năm):</span>
-              <span id="vf-fee-duongbo" class="vf-calc-fee-val">1.560.000 VNĐ</span>
-            </li>
-            <li class="vf-calc-fee-item">
-              <span class="vf-calc-fee-name">Bảo hiểm TNDS (1 năm):</span>
-              <span id="vf-fee-tnds" class="vf-calc-fee-val">480.700 VNĐ</span>
-            </li>
-            <li class="vf-calc-fee-item">
-              <span class="vf-calc-fee-name">Phí dịch vụ đăng ký (Tạm tính):</span>
-              <span id="vf-fee-dichvu" class="vf-calc-fee-val">1.000.000 VNĐ</span>
-            </li>
+            <?php foreach ($fee_labels as $field => $label) : ?>
+              <li class="vf-calc-fee-item">
+                <span class="vf-calc-fee-name"><?php echo esc_html($label); ?></span>
+                <span id="vf-fee-<?php echo esc_attr($field); ?>" class="vf-calc-fee-val">—</span>
+              </li>
+            <?php endforeach; ?>
           </ul>
+          <p class="vf-calc-help"><?php echo esc_html($fee_note); ?></p>
 
           <!-- Action Buttons -->
-          <div class="vf-calc-actions" style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+          <div class="vf-calc-actions">
             <button type="button" class="vf-btn vf-btn-primary" onclick="vfOpenModal('tu-van')" style="grid-column: span 2;">
               NHẬN BÁO GIÁ LĂN BÁNH CHI TIẾT
             </button>
-            <button type="button" class="vf-btn vf-btn-outline" onclick="vfExportExcel()" style="background:#16a34a; color:#fff; border-color:#16a34a;">
-              📊 TẢI FILE EXCEL
+            <button type="button" id="vf-export-csv" class="vf-btn vf-btn-outline" onclick="vfExportExcel()" style="display:none !important; background:#16a34a; color:#fff; border-color:#16a34a;" disabled aria-hidden="true" hidden>
+              TẢI CSV
             </button>
-            <button type="button" class="vf-btn vf-btn-outline" onclick="vfExportPDF()" style="background:#0284c7; color:#fff; border-color:#0284c7;">
-              🖨️ TẢI FILE PDF
+            <button type="button" id="vf-export-pdf" class="vf-btn vf-btn-outline" onclick="vfExportPDF()" style="grid-column: span 2; background:#0284c7; color:#fff; border-color:#0284c7;" disabled>
+              TẢI PDF
             </button>
             <button type="button" class="vf-btn vf-btn-outline" onclick="vfOpenModal('lai-thu')" style="grid-column: span 2;">
-              ĐĂNG KÝ LÁI THỬ TẠI VĨNH PHÚC
+              ĐĂNG KÝ LÁI THỬ
             </button>
           </div>
 
@@ -891,23 +979,24 @@ get_header();
     </div>
 
     <!-- Monthly Payment Schedule Table -->
-    <div class="vf-calc-table-wrap">
-      <h3 style="font-size: 1.3rem; font-weight: 800; color: #0F172A; margin: 0 0 8px;">
+    <div id="vf-schedule" class="vf-calc-table-wrap" hidden>
+      <h2 id="vf-schedule-title" style="font-size: 1.3rem; font-weight: 800; color: #0F172A; margin: 0 0 8px;">
         Bảng Lịch Trả Góp Dự Kiến (Dư Nợ Giảm Dần)
-      </h3>
+      </h2>
       <p style="color: #64748B; font-size: 0.95rem; margin: 0 0 20px;">
-        Số tiền gốc trả đều hàng tháng kết hợp tiền lãi tính theo dư nợ giảm dần thực tế.
+        <?php echo esc_html($loan_note); ?>
       </p>
 
-      <div class="vf-calc-table-scroll">
+      <p id="vf-schedule-hint" class="vf-calc-help vf-calc-table-hint">Cuộn ngang để xem các cột còn lại.</p>
+      <div class="vf-calc-table-scroll" tabindex="0" role="region" aria-labelledby="vf-schedule-title" aria-describedby="vf-schedule-hint">
         <table class="vf-calc-table">
           <thead>
             <tr>
-              <th>Kỳ vay (Tháng)</th>
-              <th>Dư nợ đầu kỳ</th>
-              <th>Tiền gốc hàng tháng</th>
-              <th>Tiền lãi hàng tháng</th>
-              <th>Tổng trả hàng tháng</th>
+              <th scope="col">Kỳ vay</th>
+              <th scope="col">Tiền gốc</th>
+              <th scope="col">Tiền lãi</th>
+              <th scope="col">Tổng trả</th>
+              <th scope="col">Dư nợ còn lại</th>
             </tr>
           </thead>
           <tbody id="vf-schedule-tbody">
@@ -921,15 +1010,18 @@ get_header();
 </div>
 
 <!-- ============================================================
-     BẢNG DỰ TOÁN IN PDF DÀNH CHO KHÁCH HÀNG (CHÍNH THỨC VINFAST VĨNH PHÚC)
+     BẢNG DỰ TOÁN IN PDF DÀNH CHO KHÁCH HÀNG
      ============================================================ -->
-<div id="vf-print-container">
+<div id="vf-print-container" hidden>
   <!-- Header Banner -->
   <div class="vf-print-header">
-    <div class="vf-print-logo-title">ĐẠI LÝ VINFAST TÂN Á CHÂU</div>
+    <div class="vf-print-logo-title">
+      <?php get_template_part('template-parts/dealer-mark'); ?>
+      <span><?php echo esc_html($dealer_profile['name']); ?></span>
+    </div>
     <div class="vf-print-doc-title">BẢNG DỰ TOÁN CHI PHÍ LĂN BÁNH & VAY TRẢ GÓP KHÁCH HÀNG</div>
     <div class="vf-print-meta">
-      Hotline: <strong>056 225 6256</strong> | Địa chỉ: 191 Đường Hùng Vương, Phường Vĩnh Yên, Tỉnh Phú Thọ , Vinh Yen, Vietnam | Ngày lập: <span id="vf-print-date"></span>
+      Hotline <strong><?php echo esc_html($dealer_profile['phone']); ?></strong> · <?php echo esc_html($dealer_profile['address']); ?> · Ngày lập <span id="vf-print-date"><?php echo esc_html(wp_date('d/m/Y', null, new DateTimeZone('Asia/Ho_Chi_Minh'))); ?></span>
     </div>
   </div>
 
@@ -940,41 +1032,41 @@ get_header();
       <table class="vf-print-table-info">
         <tr>
           <td class="label">Dòng xe chọn:</td>
-          <td class="val" id="vf-print-car-name">VinFast VF 5 Plus</td>
+          <td class="val" id="vf-print-car-name"></td>
         </tr>
         <tr>
           <td class="label">Phiên bản xe:</td>
-          <td class="val" id="vf-print-version-name">VF 5 Plus (Thuê Pin)</td>
+          <td class="val" id="vf-print-version-name"></td>
         </tr>
         <tr>
           <td class="label">Giá niêm yết:</td>
-          <td class="val" id="vf-print-car-price" style="color:#2563eb;">468.000.000 VNĐ</td>
+          <td class="val" id="vf-print-car-price" style="color:#2563eb;"></td>
         </tr>
         <tr>
           <td class="label">Khu vực đăng ký:</td>
-          <td class="val" id="vf-print-province">Vĩnh Phúc & Các Tỉnh</td>
+          <td class="val" id="vf-print-province"></td>
         </tr>
         <tr>
           <td class="label">Chủ xe đứng tên:</td>
-          <td class="val" id="vf-print-owner">Cá nhân</td>
+          <td class="val" id="vf-print-owner"></td>
         </tr>
         <tr>
           <td class="label">Tỷ lệ trả trước xe:</td>
-          <td class="val" id="vf-print-downpayment-pct">20% (Tiền xe)</td>
+          <td class="val" id="vf-print-downpayment-pct"></td>
         </tr>
         <tr>
           <td class="label">Thời hạn vay:</td>
-          <td class="val" id="vf-print-tenure">5 năm (60 tháng)</td>
+          <td class="val" id="vf-print-tenure"></td>
         </tr>
         <tr>
-          <td class="label">Lãi suất ưu đãi:</td>
-          <td class="val" id="vf-print-interest">7.5%/năm</td>
+          <td class="label">Lãi suất giả định:</td>
+          <td class="val" id="vf-print-interest"></td>
         </tr>
       </table>
     </div>
     <div class="vf-print-car-img-box">
-      <img id="vf-print-car-img" src="" alt="VinFast Car">
-      <div style="font-weight:700; font-size:10px; color:#334155; margin-top:4px;" id="vf-print-car-badge">VinFast VF 5 Plus</div>
+      <img id="vf-print-car-img" alt="VinFast Car">
+      <div style="font-weight:700; font-size:10px; color:#334155; margin-top:4px;" id="vf-print-car-badge"></div>
     </div>
   </div>
 
@@ -988,72 +1080,65 @@ get_header();
       </tr>
     </thead>
     <tbody>
-      <tr>
-        <td>1. Giá niêm yết xe</td>
-        <td style="text-align: right; font-weight: 700;" id="vf-print-fee-giaxe">468.000.000 VNĐ</td>
-      </tr>
-      <tr>
-        <td>2. Lệ phí trước bạ (Ô tô điện 0%)</td>
-        <td style="text-align: right; color: #16a34a; font-weight: 700;">0 VNĐ (Miễn 100%)</td>
-      </tr>
-      <tr>
-        <td>3. Phí cấp biển số</td>
-        <td style="text-align: right; font-weight: 700;" id="vf-print-fee-bienso">1.000.000 VNĐ</td>
-      </tr>
-      <tr>
-        <td>4. Phí kiểm định xe</td>
-        <td style="text-align: right; font-weight: 700;" id="vf-print-fee-dangkiem">340.000 VNĐ</td>
-      </tr>
-      <tr>
-        <td>5. Phí bảo trì đường bộ (1 năm)</td>
-        <td style="text-align: right; font-weight: 700;" id="vf-print-fee-duongbo">1.560.000 VNĐ</td>
-      </tr>
-      <tr>
-        <td>6. Bảo hiểm TNDS bắt buộc (1 năm)</td>
-        <td style="text-align: right; font-weight: 700;" id="vf-print-fee-tnds">480.700 VNĐ</td>
-      </tr>
-      <tr>
-        <td>7. Phí dịch vụ đăng ký xe (tạm tính)</td>
-        <td style="text-align: right; font-weight: 700;" id="vf-print-fee-dichvu">1.000.000 VNĐ</td>
-      </tr>
+      <?php foreach ($fee_labels as $field => $label) : ?>
+        <tr>
+          <td><?php echo esc_html($label); ?></td>
+          <td style="text-align: right; font-weight: 700;" id="vf-print-fee-<?php echo esc_attr($field); ?>"></td>
+        </tr>
+      <?php endforeach; ?>
       <tr class="total-row">
         <td>TỔNG CHI PHÍ LĂN BÁNH TẠM TÍNH:</td>
-        <td style="text-align: right; font-size: 13px;" id="vf-print-total-lanbanh">472.380.700 VNĐ</td>
+        <td style="text-align: right; font-size: 13px;" id="vf-print-total-lanbanh"></td>
       </tr>
     </tbody>
   </table>
+  <p class="vf-print-note"><?php echo esc_html($fee_note); ?></p>
 
   <!-- Section 3: Phương án tài chính trả góp -->
   <div class="vf-print-section-title">3. PHƯƠNG ÁN TÀI CHÍNH & VAY NGÂN HÀNG</div>
   <div class="vf-print-loan-summary">
     <div class="vf-print-loan-box">
       <div class="vf-print-loan-lbl">Tổng trả trước nhận xe</div>
-      <div class="vf-print-loan-val" id="vf-print-tratruoc">101.980.700 VNĐ</div>
+      <div class="vf-print-loan-val" id="vf-print-tratruoc"></div>
       <div style="font-size:9px; color:#64748b; margin-top:2px;">(Trả trước xe + Phí lăn bánh)</div>
     </div>
     <div class="vf-print-loan-box">
       <div class="vf-print-loan-lbl">Số tiền vay ngân hàng</div>
-      <div class="vf-print-loan-val" style="color:#0f172a;" id="vf-print-sotienvay">374.400.000 VNĐ</div>
-      <div style="font-size:9px; color:#64748b; margin-top:2px;" id="vf-print-vay-pct-sub">(80% giá trị xe)</div>
+      <div class="vf-print-loan-val" style="color:#0f172a;" id="vf-print-sotienvay"></div>
+      <div style="font-size:9px; color:#64748b; margin-top:2px;" id="vf-print-vay-pct-sub"></div>
     </div>
     <div class="vf-print-loan-box">
       <div class="vf-print-loan-lbl">Trả góp tháng 1 (Gốc + Lãi)</div>
-      <div class="vf-print-loan-val" style="color:#16a34a;" id="vf-print-thangdau">8.580.000 VNĐ/tháng</div>
+      <div class="vf-print-loan-val" style="color:#16a34a;" id="vf-print-thangdau"></div>
       <div style="font-size:9px; color:#64748b; margin-top:2px;">(Dư nợ giảm dần)</div>
     </div>
   </div>
 
-  <!-- Section 4: Lịch trả góp dự kiến (Tự động chuyển trọn vẹn sang trang 2) -->
+  <p class="vf-print-note"><?php echo esc_html($loan_note); ?></p>
+  <div class="vf-print-signatures">
+    <div class="vf-print-sig-box">
+      <div class="vf-print-sig-title">KHÁCH HÀNG</div>
+      <div class="vf-print-sig-sub">(Ký & ghi rõ họ tên)</div>
+      <div class="vf-print-sig-space"></div>
+    </div>
+    <div class="vf-print-sig-box">
+      <div class="vf-print-sig-title"><?php echo esc_html($dealer_profile['name']); ?></div>
+      <div class="vf-print-sig-sub">(Tư vấn bán hàng ký xác nhận)</div>
+      <div class="vf-print-sig-space"></div>
+    </div>
+  </div>
+
+  <!-- Lịch trả góp bắt đầu ở trang 2 và tiếp tục theo số kỳ vay. -->
   <div class="vf-print-sec4-wrap">
     <div class="vf-print-section-title">4. LỊCH TRẢ GÓP DỰ KIẾN (DƯ NỢ GIẢM DẦN)</div>
     <table class="vf-print-schedule-table">
       <thead>
         <tr>
-          <th style="width:15%;">Kỳ vay</th>
-          <th style="width:22%;">Dư nợ đầu kỳ</th>
-          <th style="width:21%;">Tiền gốc / tháng</th>
-          <th style="width:21%;">Tiền lãi / tháng</th>
-          <th style="width:21%;">Tổng trả hàng tháng</th>
+          <th scope="col">Kỳ vay</th>
+          <th scope="col">Tiền gốc</th>
+          <th scope="col">Tiền lãi</th>
+          <th scope="col">Tổng trả</th>
+          <th scope="col">Dư nợ còn lại</th>
         </tr>
       </thead>
       <tbody id="vf-print-schedule-tbody">
@@ -1061,435 +1146,235 @@ get_header();
       </tbody>
     </table>
 
-    <!-- Signatures & Note -->
-    <div class="vf-print-signatures">
-      <div class="vf-print-sig-box">
-        <div class="vf-print-sig-title">KHÁCH HÀNG</div>
-        <div class="vf-print-sig-sub">(Ký & ghi rõ họ tên)</div>
-        <div class="vf-print-sig-space"></div>
-      </div>
-      <div class="vf-print-sig-box">
-        <div class="vf-print-sig-title">ĐẠI LÝ VINFAST TÂN Á CHÂU</div>
-        <div class="vf-print-sig-sub">(Tư vấn bán hàng Ký & xác nhận)</div>
-        <div class="vf-print-sig-space"></div>
-      </div>
-    </div>
-
-    <div class="vf-print-note">
-      * Ghi chú: Giá xe và các khoản phí mang tính chất tạm tính tại thời điểm lập dự toán. Các chương trình khuyến mãi, quà tặng phụ kiện và ưu đãi lãi suất vay sẽ được áp dụng theo chính sách mới nhất của VinFast Tân Á Châu tại thời điểm ký hợp đồng mua xe.
-    </div>
   </div>
 </div>
 
+<div id="vf-print-unavailable">
+  <p class="vf-print-doc-title" id="vf-print-unavailable-model"></p>
+  <p id="vf-print-status">Liên hệ nhận báo giá</p>
+</div>
+
+<script src="<?php echo esc_url(add_query_arg('ver', filemtime(__DIR__ . '/assets/js/cost-estimate.js'), get_stylesheet_directory_uri() . '/assets/js/cost-estimate.js')); ?>"></script>
 <script>
 (function() {
-  // CAR DATABASE
-  const carsData = {
-    'vf3': {
-      name: 'VinFast VF 3',
-      image: '<?php echo content_url('/uploads/official_cars/common/official_vf3.webp'); ?>',
-      versions: [
-        { id: 'vf3-thue', name: 'VF 3 (Thuê Pin)', price: 240000000 },
-        { id: 'vf3-mua', name: 'VF 3 (Mua Đứt Pin)', price: 322000000 }
-      ]
-    },
-    'vf5': {
-      name: 'VinFast VF 5 Plus',
-      image: '<?php echo content_url('/uploads/official_cars/common/official_vf5.webp'); ?>',
-      versions: [
-        { id: 'vf5-thue', name: 'VF 5 Plus (Thuê Pin)', price: 468000000 },
-        { id: 'vf5-mua', name: 'VF 5 Plus (Mua Đứt Pin)', price: 548000000 }
-      ]
-    },
-    'vf6': {
-      name: 'VinFast VF 6',
-      image: '<?php echo content_url('/uploads/official_cars/common/official_vf6.webp'); ?>',
-      versions: [
-        { id: 'vf6s-thue', name: 'VF 6S Base (Thuê Pin)', price: 675000000 },
-        { id: 'vf6s-mua', name: 'VF 6S Base (Mua Đứt Pin)', price: 765000000 },
-        { id: 'vf6p-thue', name: 'VF 6 Plus (Thuê Pin)', price: 765000000 },
-        { id: 'vf6p-mua', name: 'VF 6 Plus (Mua Đứt Pin)', price: 855000000 }
-      ]
-    },
-    'vf7': {
-      name: 'VinFast VF 7',
-      image: '<?php echo content_url('/uploads/official_cars/common/official_vf7.webp'); ?>',
-      versions: [
-        { id: 'vf7s-thue', name: 'VF 7S Base (Thuê Pin)', price: 850000000 },
-        { id: 'vf7s-mua', name: 'VF 7S Base (Mua Đứt Pin)', price: 999000000 },
-        { id: 'vf7p-thue', name: 'VF 7 Plus (Thuê Pin)', price: 999000000 },
-        { id: 'vf7p-mua', name: 'VF 7 Plus (Mua Đứt Pin)', price: 1199000000 }
-      ]
-    },
-    'vf8': {
-      name: 'VinFast VF 8',
-      image: '<?php echo content_url('/uploads/official_cars/common/official_vf8.webp'); ?>',
-      versions: [
-        { id: 'vf8e-thue', name: 'VF 8 Eco (Thuê Pin)', price: 1090000000 },
-        { id: 'vf8e-mua', name: 'VF 8 Eco (Mua Đứt Pin)', price: 1290000000 },
-        { id: 'vf8p-thue', name: 'VF 8 Plus (Thuê Pin)', price: 1270000000 },
-        { id: 'vf8p-mua', name: 'VF 8 Plus (Mua Đứt Pin)', price: 1470000000 }
-      ]
-    },
-    'vf8_allnew': {
-      name: 'VinFast VF 8 The All New',
-      image: '<?php echo content_url('/uploads/official_cars/common/official_vf8_allnew.png'); ?>',
-      versions: [
-        { id: 'vf8an-eco', name: 'VF 8 The All New Eco', price: 1110000000 },
-        { id: 'vf8an-plus', name: 'VF 8 The All New Plus', price: 1290000000 }
-      ]
-    },
-    'vf9': {
-      name: 'VinFast VF 9',
-      image: '<?php echo content_url('/uploads/official_cars/common/official_vf9.webp'); ?>',
-      versions: [
-        { id: 'vf9e-thue', name: 'VF 9 Eco (Thuê Pin)', price: 1499000000 },
-        { id: 'vf9e-mua', name: 'VF 9 Eco (Mua Đứt Pin)', price: 1984000000 },
-        { id: 'vf9p-thue', name: 'VF 9 Plus (Thuê Pin)', price: 1699000000 },
-        { id: 'vf9p-mua', name: 'VF 9 Plus (Mua Đứt Pin)', price: 2169000000 }
-      ]
-    },
-    'minio': {
-      name: 'Minio Green',
-      image: '<?php echo content_url('/uploads/official_cars/common/official_minio.png'); ?>',
-      versions: [
-        { id: 'minio-std', name: 'Minio Green Tiêu Chuẩn', price: 240000000 }
-      ]
-    },
-    'herio': {
-      name: 'Herio Green',
-      image: '<?php echo content_url('/uploads/official_cars/common/official_herio.png'); ?>',
-      versions: [
-        { id: 'herio-std', name: 'Herio Green Tiêu Chuẩn', price: 490000000 }
-      ]
-    },
-    'nerio': {
-      name: 'Nerio Green',
-      image: '<?php echo content_url('/uploads/official_cars/common/official_nerio.png'); ?>',
-      versions: [
-        { id: 'nerio-std', name: 'Nerio Green Tiêu Chuẩn', price: 680000000 }
-      ]
-    },
-    'limo': {
-      name: 'Limo Green',
-      image: '<?php echo content_url('/uploads/official_cars/common/official_limo.png'); ?>',
-      versions: [
-        { id: 'limo-std', name: 'Limo Green 7 Chỗ Tiêu Chuẩn', price: 750000000 }
-      ]
-    },
-    'vfwild': {
-      name: 'VinFast VF Wild',
-      image: '<?php echo content_url('/uploads/official_cars/common/official_vfwild.webp'); ?>',
-      versions: [
-        { id: 'vfwild-comfort', name: 'VF Wild Comfort (Dự kiến)', price: 850000000 },
-        { id: 'vfwild-premium', name: 'VF Wild Premium 4WD (Dự kiến)', price: 1050000000 }
-      ]
-    },
-    'vf2': {
-      name: 'VinFast VF 2',
-      image: '<?php echo content_url('/uploads/official_cars/common/official_vf2.png'); ?>',
-      versions: [
-        { id: 'vf2-thue', name: 'VF 2 (Thuê Pin Dự Kiến)', price: 199000000 },
-        { id: 'vf2-mua', name: 'VF 2 (Kèm Pin Dự Kiến)', price: 259000000 }
-      ]
-    },
-    'mpv7': {
-      name: 'VinFast VF MPV 7',
-      image: '<?php echo content_url('/uploads/official_cars/common/official_mpv7.webp'); ?>',
-      versions: [
-        { id: 'mpv7-eco', name: 'VF MPV 7 Eco', price: 750000000 },
-        { id: 'mpv7-plus', name: 'VF MPV 7 Plus', price: 875000000 }
-      ]
-    },
-    'ecvan': {
-      name: 'VinFast EC Van',
-      image: '<?php echo content_url('/uploads/official_cars/common/official_ecvan.webp'); ?>',
-      versions: [
-        { id: 'ecvan-std', name: 'EC Van Tiêu Chuẩn', price: 299000000 }
-      ]
+  const carsData = <?php echo wp_json_encode((object) $estimate_cars, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;
+  const feePolicy = <?php echo wp_json_encode($fee_policy); ?>;
+  const feeLabels = <?php echo wp_json_encode($fee_labels); ?>;
+  const dealer = <?php echo wp_json_encode($dealer_profile); ?>;
+  const notes = <?php echo wp_json_encode([$fee_note, $loan_note]); ?>;
+
+  const modelSelect = document.getElementById('vf-select-model');
+  const versionSelect = document.getElementById('vf-select-version');
+  const downInput = document.getElementById('vf-downpayment');
+  const tenureSelect = document.getElementById('vf-select-tenure');
+  const interestInput = document.getElementById('vf-input-interest');
+  const scheduleSection = document.getElementById('vf-schedule');
+  const scheduleTable = document.getElementById('vf-schedule-tbody');
+  const printSchedule = document.getElementById('vf-print-schedule-tbody');
+  const printSummary = document.getElementById('vf-print-container');
+  const printUnavailable = document.getElementById('vf-print-unavailable');
+  const printImage = document.getElementById('vf-print-car-img');
+  const exportCsv = document.getElementById('vf-export-csv');
+  const exportPdf = document.getElementById('vf-export-pdf');
+  const quote = 'Liên hệ nhận báo giá';
+  const noFeeEstimate = 'Liên hệ nhận dự toán';
+  const invalidInterest = 'Nhập lãi suất hợp lệ';
+  const currency = new Intl.NumberFormat('vi-VN');
+  const formatVND = value => currency.format(value) + ' VNĐ';
+
+  function setText(id, text) {
+    document.getElementById(id).textContent = text;
+  }
+
+  function selectedLabel(name) {
+    return document.querySelector('input[name="' + name + '"]:checked + label').textContent.trim();
+  }
+
+  function populateVersions() {
+    const car = carsData[modelSelect.value];
+    const versions = car?.versions ?? [];
+    versionSelect.replaceChildren();
+    versionSelect.disabled = versions.length === 0;
+    if (versionSelect.disabled) {
+      versionSelect.add(new Option(quote, ''));
     }
-  };
+    for (const version of versions) {
+      const option = new Option(version.name + ' - ' + formatVND(version.price), version.id);
+      option.dataset.price = version.price;
+      option.dataset.name = version.name;
+      versionSelect.add(option);
+    }
 
-  // Helper Formatter
-  function formatVND(amount) {
-    return new Intl.NumberFormat('vi-VN').format(Math.round(amount)) + ' VNĐ';
+    const preview = document.getElementById('vf-preview-img');
+    preview.hidden = !car?.image;
+    preview.alt = car?.name || '';
+    if (car?.image) {
+      preview.src = car.image;
+    } else {
+      preview.removeAttribute('src');
+    }
+    setText('vf-preview-name', car?.name || modelSelect.selectedOptions[0]?.textContent || '');
   }
 
-  // Populate Versions Dropdown
-  function populateVersions(modelKey) {
-    const selectVersion = document.getElementById('vf-select-version');
-    selectVersion.innerHTML = '';
-    
-    const modelData = carsData[modelKey];
-    if (!modelData) return;
-
-    modelData.versions.forEach(ver => {
-      const opt = document.createElement('option');
-      opt.value = ver.id;
-      opt.textContent = ver.name + ' - ' + formatVND(ver.price);
-      opt.dataset.price = ver.price;
-      selectVersion.appendChild(opt);
-    });
-
-    // Update Image & Name Preview
-    document.getElementById('vf-preview-img').src = modelData.image;
-    document.getElementById('vf-preview-name').textContent = modelData.name;
+  function clearPrintVehicle() {
+    for (const id of ['vf-print-car-name', 'vf-print-version-name', 'vf-print-car-badge']) {
+      setText(id, '');
+    }
+    printImage.removeAttribute('src');
+    printImage.hidden = true;
   }
 
-  // Calculate Function
   function calculate() {
-    const modelKey = document.getElementById('vf-select-model').value;
-    const modelData = carsData[modelKey];
-    const versionSelect = document.getElementById('vf-select-version');
-    const selectedOpt = versionSelect.options[versionSelect.selectedIndex];
-    
-    if (!selectedOpt || !modelData) return;
-    
-    const carPrice = parseFloat(selectedOpt.dataset.price || 0);
-
-    // Update preview price tag
-    document.getElementById('vf-preview-price').textContent = formatVND(carPrice);
-    document.getElementById('vf-fee-giaxe').textContent = formatVND(carPrice);
-
-    // Options
-    const isHanoi = document.querySelector('input[name="province"]:checked').value === 'hanoi';
-    const isCompany = document.querySelector('input[name="owner"]:checked').value === 'doanhnghiep';
-    const downPercent = parseFloat(document.querySelector('input[name="downpayment"]:checked').value);
-    const tenureMonths = parseInt(document.getElementById('vf-select-tenure').value, 10);
-    const annualInterestRate = parseFloat(document.getElementById('vf-input-interest').value || 7.5) / 100;
-
-    // Fees Calculation
-    const feeTruocBa = 0; // Miễn 100% cho ô tô điện
-    const feeBienSo = isHanoi ? 20000000 : 1000000;
-    const feeDangKiem = 340000;
-    const feeDuongBo = isCompany ? 2160000 : 1560000;
-    
-    // TNDS: VF 9, Limo Green, MPV 7 -> 7-9 chỗ (873,400đ), Bán tải / Van (953,000đ), các xe còn lại 480,700đ
-    const is7Seater = (modelKey === 'vf9' || modelKey === 'limo' || modelKey === 'mpv7');
-    const isTruck = (modelKey === 'vfwild' || modelKey === 'ecvan');
-    const feeTNDS = is7Seater ? 873400 : (isTruck ? 953000 : 480700);
-    const feeDichVu = 1000000;
-
-    const totalFees = feeTruocBa + feeBienSo + feeDangKiem + feeDuongBo + feeTNDS + feeDichVu;
-    const totalLanBanh = carPrice + totalFees;
-
-    // Loan Calculations
-    const loanAmount = carPrice * (1 - downPercent / 100);
-    const downpaymentCar = carPrice * (downPercent / 100);
-    const totalDownpaymentNeeded = downpaymentCar + totalFees;
-
-    // Monthly Payment (Month 1: Principal + Month 1 Interest)
-    const monthlyPrincipal = loanAmount / tenureMonths;
-    const monthlyInterestRate = annualInterestRate / 12;
-    const month1Interest = loanAmount * monthlyInterestRate;
-    const month1Total = monthlyPrincipal + month1Interest;
-
-    // Update Web UI Results
-    document.getElementById('vf-res-lanbanh').textContent = formatVND(totalLanBanh);
-    document.getElementById('vf-res-tratruoc').textContent = formatVND(totalDownpaymentNeeded);
-    document.getElementById('vf-res-sotienvay').textContent = formatVND(loanAmount);
-    document.getElementById('vf-res-thangdau').textContent = formatVND(month1Total) + '/tháng';
-
-    // Update Fee Breakdown List
-    document.getElementById('vf-fee-bienso').textContent = formatVND(feeBienSo);
-    document.getElementById('vf-fee-dangkiem').textContent = formatVND(feeDangKiem);
-    document.getElementById('vf-fee-duongbo').textContent = formatVND(feeDuongBo);
-    document.getElementById('vf-fee-tnds').textContent = formatVND(feeTNDS);
-
-    // Update PDF Printable Template (#vf-print-container)
-    const versionText = selectedOpt.textContent;
-    const provinceLabel = isHanoi ? 'Hà Nội / TP. Hồ Chí Minh' : 'Vĩnh Phúc & Các Tỉnh';
-    const ownerLabel = isCompany ? 'Doanh nghiệp / Kinh doanh' : 'Cá nhân';
-    const tenureLabel = tenureMonths + ' tháng (' + Math.round(tenureMonths / 12) + ' năm)';
-    const interestLabel = (annualInterestRate * 100).toFixed(1) + '%/năm';
-
-    if (document.getElementById('vf-print-car-name')) {
-      document.getElementById('vf-print-car-name').textContent = modelData.name;
-      document.getElementById('vf-print-version-name').textContent = versionText;
-      document.getElementById('vf-print-car-price').textContent = formatVND(carPrice);
-      document.getElementById('vf-print-province').textContent = provinceLabel;
-      document.getElementById('vf-print-owner').textContent = ownerLabel;
-      document.getElementById('vf-print-downpayment-pct').textContent = downPercent + '% giá trị xe';
-      document.getElementById('vf-print-tenure').textContent = tenureLabel;
-      document.getElementById('vf-print-interest').textContent = interestLabel;
-      document.getElementById('vf-print-car-img').src = modelData.image;
-      document.getElementById('vf-print-car-badge').textContent = modelData.name;
-
-      document.getElementById('vf-print-fee-giaxe').textContent = formatVND(carPrice);
-      document.getElementById('vf-print-fee-bienso').textContent = formatVND(feeBienSo);
-      document.getElementById('vf-print-fee-dangkiem').textContent = formatVND(feeDangKiem);
-      document.getElementById('vf-print-fee-duongbo').textContent = formatVND(feeDuongBo);
-      document.getElementById('vf-print-fee-tnds').textContent = formatVND(feeTNDS);
-      document.getElementById('vf-print-fee-dichvu').textContent = formatVND(feeDichVu);
-      document.getElementById('vf-print-total-lanbanh').textContent = formatVND(totalLanBanh);
-
-      document.getElementById('vf-print-tratruoc').textContent = formatVND(totalDownpaymentNeeded);
-      document.getElementById('vf-print-sotienvay').textContent = formatVND(loanAmount);
-      document.getElementById('vf-print-vay-pct-sub').textContent = '(' + (100 - downPercent) + '% giá trị xe)';
-      document.getElementById('vf-print-thangdau').textContent = formatVND(month1Total) + '/tháng';
-    }
-
-    // Generate Schedule Table
-    generateSchedule(loanAmount, tenureMonths, monthlyInterestRate, monthlyPrincipal);
-  }
-
-  // Generate Payment Schedule Table (Both Web & PDF Print)
-  function generateSchedule(loanAmount, tenureMonths, monthlyInterestRate, monthlyPrincipal) {
-    const tbody = document.getElementById('vf-schedule-tbody');
-    const printTbody = document.getElementById('vf-print-schedule-tbody');
-    tbody.innerHTML = '';
-    if (printTbody) printTbody.innerHTML = '';
-
-    let currentBalance = loanAmount;
-    const rowsToDisplay = Math.min(tenureMonths, 24); // Show first 24 months
-
-    for (let month = 1; month <= rowsToDisplay; month++) {
-      const monthInterest = currentBalance * monthlyInterestRate;
-      const monthTotal = monthlyPrincipal + monthInterest;
-      const endBalance = Math.max(0, currentBalance - monthlyPrincipal);
-
-      // Web Row
-      const tr = document.createElement('tr');
-      tr.innerHTML = `
-        <td>Tháng ${month}</td>
-        <td>${formatVND(currentBalance)}</td>
-        <td>${formatVND(monthlyPrincipal)}</td>
-        <td>${formatVND(monthInterest)}</td>
-        <td style="color: #2563EB; font-weight: 800;">${formatVND(monthTotal)}</td>
-      `;
-      tbody.appendChild(tr);
-
-      // PDF Print Row
-      if (printTbody) {
-        const ptr = document.createElement('tr');
-        ptr.innerHTML = `
-          <td>Tháng ${month}</td>
-          <td>${formatVND(currentBalance)}</td>
-          <td>${formatVND(monthlyPrincipal)}</td>
-          <td>${formatVND(monthInterest)}</td>
-          <td style="color: #2563EB; font-weight: 700;">${formatVND(monthTotal)}</td>
-        `;
-        printTbody.appendChild(ptr);
-      }
-
-      currentBalance = endBalance;
-    }
-  }
-
-  // Event Listeners Initialization
-  document.addEventListener('DOMContentLoaded', function() {
-    const modelSelect = document.getElementById('vf-select-model');
-    const versionSelect = document.getElementById('vf-select-version');
-    const tenureSelect = document.getElementById('vf-select-tenure');
-    const interestInput = document.getElementById('vf-input-interest');
-    const radioInputs = document.querySelectorAll('input[type="radio"]');
-
-    // Init print date
-    const today = new Date();
-    const dateStr = String(today.getDate()).padStart(2, '0') + '/' + String(today.getMonth() + 1).padStart(2, '0') + '/' + today.getFullYear();
-    const dateElem = document.getElementById('vf-print-date');
-    if (dateElem) dateElem.textContent = dateStr;
-
-    // Check URL query parameter (e.g. ?model=vfwild or ?car=vfwild)
-    const urlParams = new URLSearchParams(window.location.search);
-    const paramModel = urlParams.get('model') || urlParams.get('car');
-    if (paramModel) {
-      const pLower = paramModel.toLowerCase();
-      if (carsData[pLower]) {
-        modelSelect.value = pLower;
-      } else if (pLower.indexOf('wild') !== -1) {
-        modelSelect.value = 'vfwild';
-      }
-    }
-
-    // Init Models
-    populateVersions(modelSelect.value);
-    calculate();
-
-    // Model Change
-    modelSelect.addEventListener('change', function() {
-      populateVersions(this.value);
-      calculate();
-    });
-
-    // Version / Tenure / Interest Change
-    versionSelect.addEventListener('change', calculate);
-    tenureSelect.addEventListener('change', calculate);
-    interestInput.addEventListener('input', calculate);
-
-    // Radio Changes
-    radioInputs.forEach(radio => {
-      radio.addEventListener('change', calculate);
-    });
-  });
-
-  // Export Excel / CSV Function
-  window.vfExportExcel = function() {
+    const model = modelSelect.value;
+    const car = carsData[model];
+    const version = versionSelect.selectedOptions[0];
+    const price = Number(version?.dataset.price);
+    const available = Number.isSafeInteger(price) && price > 0;
+    const rateValid = interestInput.validity.valid && Number.isFinite(interestInput.valueAsNumber);
+    const metro = document.getElementById('province-hanoi').checked;
+    const organization = document.getElementById('owner-company').checked;
+    const fees = available ? VFCostEstimate.registrationFees(feePolicy, car?.fee_group, metro, organization) : null;
+    const canExport = Boolean(fees) && rateValid;
+    const unavailableMessage = available ? (fees ? invalidInterest : noFeeEstimate) : quote;
+    const downPercent = downInput.valueAsNumber;
+    const term = Number(tenureSelect.value);
+    const annualRate = interestInput.valueAsNumber;
     const modelName = document.getElementById('vf-preview-name').textContent;
-    const versionSelect = document.getElementById('vf-select-version');
-    const verName = versionSelect.options[versionSelect.selectedIndex]?.textContent || '';
-    const totalLanBanh = document.getElementById('vf-res-lanbanh').textContent;
-    const traTruoc = document.getElementById('vf-res-tratruoc').textContent;
-    const soTienVay = document.getElementById('vf-res-sotienvay').textContent;
-    const thangDau = document.getElementById('vf-res-thangdau').textContent;
 
-    const isHanoi = document.querySelector('input[name="province"]:checked').value === 'hanoi';
-    const isCompany = document.querySelector('input[name="owner"]:checked').value === 'doanhnghiep';
-    const downPercent = document.querySelector('input[name="downpayment"]:checked').value;
-    const tenureMonths = document.getElementById('vf-select-tenure').value;
-    const interestRate = document.getElementById('vf-input-interest').value;
+    const downLabel = downPercent + '%';
+    setText('vf-downpayment-value', downLabel);
+    downInput.setAttribute('aria-valuetext', downLabel);
+    if (rateValid) {
+      interestInput.removeAttribute('aria-invalid');
+    } else {
+      interestInput.setAttribute('aria-invalid', 'true');
+    }
+    exportPdf.disabled = exportCsv.disabled = !canExport;
+    scheduleSection.hidden = printSummary.hidden = !canExport;
+    printUnavailable.hidden = canExport;
+    setText('vf-print-unavailable-model', modelName);
+    setText('vf-print-status', unavailableMessage);
 
-    let csvContent = "\uFEFF";
-    csvContent += "ĐẠI LÝ VINFAST TÂN Á CHÂU - BẢNG DỰ TOÁN CHI PHÍ LĂN BÁNH & VAY TRẢ GÓP\n";
-    csvContent += "Hotline: 056 225 6256 - Địa chỉ: 191 Đường Hùng Vương, Phường Vĩnh Yên, Tỉnh Phú Thọ , Vinh Yen, Vietnam\n\n";
-    csvContent += `Dòng xe,${modelName}\n`;
-    csvContent += `Phiên bản,${verName.replace(/,/g, '')}\n`;
-    csvContent += `Nơi đăng ký,${isHanoi ? 'Hà Nội / TP.HCM' : 'Vĩnh Phúc & Các Tỉnh'}\n`;
-    csvContent += `Đối tượng đứng tên,${isCompany ? 'Doanh nghiệp' : 'Cá nhân'}\n`;
-    csvContent += `Trả trước (Tiền xe),${downPercent}%\n`;
-    csvContent += `Thời hạn vay,${tenureMonths} tháng\n`;
-    csvContent += `Lãi suất vay,${interestRate}%/năm\n\n`;
+    const feeAmounts = fees ? { ...fees, giaxe: price } : { giaxe: available ? price : null };
+    for (const field of Object.keys(feeLabels)) {
+      const amount = feeAmounts[field];
+      const value = amount == null ? (available ? noFeeEstimate : quote) : formatVND(amount);
+      setText('vf-fee-' + field, value);
+      setText('vf-print-fee-' + field, value);
+    }
 
-    csvContent += `Tổng chi phí lăn bánh tạm tính,${totalLanBanh.replace(/,/g, '')}\n`;
-    csvContent += `Tổng trả trước nhận xe,${traTruoc.replace(/,/g, '')}\n`;
-    csvContent += `Số tiền vay ngân hàng,${soTienVay.replace(/,/g, '')}\n`;
-    csvContent += `Trả góp tháng đầu tiên,${thangDau.replace(/,/g, '')}\n\n`;
+    const feesTotal = fees && Object.values(fees).reduce((sum, fee) => sum + fee, 0);
+    const total = fees ? formatVND(price + feesTotal) : (available ? noFeeEstimate : quote);
+    const priceText = available ? formatVND(price) : quote;
+    setText('vf-preview-price', priceText);
+    setText('vf-print-car-price', priceText);
+    setText('vf-res-lanbanh', total);
+    setText('vf-print-total-lanbanh', total);
 
-    csvContent += "CHI TIẾT PHÍ LĂN BÁNH\n";
-    csvContent += `Giá niêm yết,${document.getElementById('vf-fee-giaxe').textContent.replace(/,/g, '')}\n`;
-    csvContent += `Thuế trước bạ,0 VNĐ (Miễn 100% cho xe điện)\n`;
-    csvContent += `Phí cấp biển số,${document.getElementById('vf-fee-bienso').textContent.replace(/,/g, '')}\n`;
-    csvContent += `Phí đăng kiểm,${document.getElementById('vf-fee-dangkiem').textContent.replace(/,/g, '')}\n`;
-    csvContent += `Phí bảo trì đường bộ (1 năm),${document.getElementById('vf-fee-duongbo').textContent.replace(/,/g, '')}\n`;
-    csvContent += `Bảo hiểm TNDS (1 năm),${document.getElementById('vf-fee-tnds').textContent.replace(/,/g, '')}\n\n`;
+    const loan = canExport ? VFCostEstimate.calculateLoan(price, downPercent, term, annualRate) : null;
+    const loanResults = {
+      tratruoc: loan ? formatVND(loan.downPayment + feesTotal) : unavailableMessage,
+      sotienvay: loan ? formatVND(loan.loanAmount) : unavailableMessage,
+      thangdau: loan ? formatVND(loan.schedule[0].total) + '/tháng' : unavailableMessage,
+    };
+    for (const [field, value] of Object.entries(loanResults)) {
+      setText('vf-res-' + field, value);
+      setText('vf-print-' + field, value);
+    }
 
-    csvContent += "LỊCH TRẢ GÓP DỰ KIẾN (DƯ NỢ GIẢM DẦN)\n";
-    csvContent += "Kỳ vay,Dư nợ đầu kỳ,Tiền gốc hàng tháng,Tiền lãi hàng tháng,Tổng trả hàng tháng\n";
+    // The same whole-đồng schedule is displayed on screen and on paper.
+    const rows = loan ? loan.schedule.map(row =>
+      '<tr><td>Tháng ' + row.month + '</td><td>' + formatVND(row.principal) + '</td><td>' +
+      formatVND(row.interest) + '</td><td><strong>' + formatVND(row.total) + '</strong></td><td>' +
+      formatVND(row.balance) + '</td></tr>'
+    ).join('') : '';
+    scheduleTable.innerHTML = printSchedule.innerHTML = rows;
 
-    const rows = document.querySelectorAll('#vf-schedule-tbody tr');
-    rows.forEach(row => {
-      const cols = row.querySelectorAll('td');
-      if (cols.length >= 5) {
-        const line = Array.from(cols).map(c => `"${c.innerText.replace(/"/g, '""')}"`).join(',');
-        csvContent += line + "\n";
-      }
-    });
+    if (!canExport) {
+      clearPrintVehicle();
+      return;
+    }
 
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-    const link = document.createElement("a");
-    const url = URL.createObjectURL(blob);
-    link.setAttribute("href", url);
-    link.setAttribute("download", `Du_Toan_VinFast_${modelName.replace(/\s+/g, '_')}.csv`);
+    setText('vf-print-car-name', modelName);
+    setText('vf-print-version-name', version.dataset.name);
+    setText('vf-print-province', selectedLabel('province'));
+    setText('vf-print-owner', selectedLabel('owner'));
+    setText('vf-print-downpayment-pct', downLabel + ' giá trị xe');
+    setText('vf-print-tenure', tenureSelect.selectedOptions[0].textContent);
+    setText('vf-print-interest', currency.format(annualRate) + '%/năm');
+    setText('vf-print-vay-pct-sub', (100 - downPercent) + '% giá trị xe');
+    setText('vf-print-car-badge', modelName);
+    printImage.hidden = !car?.image;
+    if (car?.image) {
+      printImage.src = car.image;
+    } else {
+      printImage.removeAttribute('src');
+    }
+  }
+
+  function csvCell(value) {
+    const plain = String(value);
+    // Prevent spreadsheet applications from interpreting free-text names as formulas.
+    const safe = /^[\s]*[=+\-@]/.test(plain) || /^[\t\r\n]/.test(plain) ? "'" + plain : plain;
+    return '"' + safe.replace(/"/g, '""') + '"';
+  }
+
+  window.vfExportExcel = function() {
+    if (exportCsv.disabled || printSummary.hidden) return;
+    const read = id => document.getElementById(id).textContent;
+    const lines = [
+      [dealer.name], [dealer.phone], [dealer.address], ['Ngày lập', read('vf-print-date')], [],
+      ['Dòng xe', read('vf-print-car-name')], ['Phiên bản', read('vf-print-version-name')],
+      ['Nơi đăng ký', read('vf-print-province')], ['Đứng tên', read('vf-print-owner')],
+      ['Trả trước', read('vf-print-downpayment-pct')], ['Thời hạn vay', read('vf-print-tenure')],
+      ['Lãi suất giả định', read('vf-print-interest')], [],
+      ...Object.entries(feeLabels).map(([field, label]) => [label, read('vf-fee-' + field)]),
+      ['Tổng chi phí lăn bánh tạm tính', read('vf-res-lanbanh')],
+      ['Tổng trả trước nhận xe', read('vf-res-tratruoc')],
+      ['Số tiền vay ngân hàng', read('vf-res-sotienvay')],
+      ['Trả góp tháng đầu tiên', read('vf-res-thangdau')], [],
+      ['Kỳ vay', 'Tiền gốc', 'Tiền lãi', 'Tổng trả', 'Dư nợ còn lại'],
+      ...Array.from(scheduleTable.rows, row => Array.from(row.cells, cell => cell.textContent)),
+      [], ...notes.map(note => [note]),
+    ];
+    const csv = '\uFEFF' + lines.map(line => line.map(csvCell).join(',')).join('\r\n');
+    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'Du_Toan_VinFast_' + modelSelect.value + '.csv';
     document.body.appendChild(link);
     link.click();
-    document.body.removeChild(link);
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
-  // Export PDF Function
   window.vfExportPDF = function() {
-    window.print();
+    if (!exportPdf.disabled && !printSummary.hidden) window.print();
   };
 
+  const urlParams = new URLSearchParams(window.location.search);
+  const normalizeModel = reference => reference.toLowerCase().replace(/[\s_-]+/g, '');
+  const requested = normalizeModel(urlParams.get('model') || urlParams.get('car') || '');
+  const requestedKey = Object.keys(carsData).find(key =>
+    normalizeModel(key) === requested || normalizeModel(carsData[key].slug) === requested
+      || (requested === 'wild' && key === 'vfwild')
+  );
+  if (requestedKey) modelSelect.value = requestedKey;
+
+  populateVersions();
+  calculate();
+
+  modelSelect.addEventListener('change', () => {
+    populateVersions();
+    calculate();
+  });
+  versionSelect.addEventListener('change', calculate);
+  tenureSelect.addEventListener('change', calculate);
+  interestInput.addEventListener('input', calculate);
+  downInput.addEventListener('input', calculate);
+  document.querySelectorAll('input[name="province"], input[name="owner"]').forEach(radio => {
+    radio.addEventListener('change', calculate);
+  });
 })();
 </script>
 

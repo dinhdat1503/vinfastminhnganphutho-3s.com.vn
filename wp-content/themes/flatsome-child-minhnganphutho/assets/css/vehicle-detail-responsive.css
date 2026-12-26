@@ -1,0 +1,114 @@
+.vf9-privilege-title {
+  font-size: 2.2rem;
+  font-weight: 900;
+  margin-top: 8px;
+}
+
+@media screen and (max-width: 992px) {
+  .vf9-perf-stats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .vf9-privilege-banner {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .vf9-specs-tabs-nav {
+    flex-wrap: wrap;
+  }
+}
+
+@media screen and (max-width: 768px) {
+  .vf9-perf-stats-grid {
+    gap: clamp(10px, 3vw, 20px);
+    margin-top: 28px;
+  }
+
+  .vf9-stat-box {
+    padding: 18px 10px;
+    overflow-wrap: anywhere;
+  }
+
+  .vf9-stat-val {
+    font-size: clamp(1.55rem, 8vw, 2.15rem);
+  }
+
+  .vf9-stat-lbl {
+    font-size: 0.8125rem;
+    line-height: 1.4;
+    letter-spacing: 0.02em;
+  }
+
+  .vf9-privilege-banner {
+    padding: clamp(16px, 5vw, 28px);
+    gap: 18px;
+    overflow-wrap: anywhere;
+  }
+
+  .vf9-privilege-title {
+    font-size: clamp(1.35rem, 5vw, 1.9rem);
+  }
+
+  .vf9-privilege-list {
+    margin: 0;
+    gap: 12px;
+  }
+
+  .vf9-privilege-list li {
+    align-items: flex-start;
+    margin: 0;
+    gap: 10px;
+    line-height: 1.5;
+  }
+
+  .vf9-privilege-list li::before {
+    flex: 0 0 22px;
+    width: 22px;
+    height: 22px;
+    line-height: 22px;
+  }
+
+  #thong-so .vf9-sec-head {
+    margin-bottom: 24px;
+  }
+
+  #thong-so .vf9-sec-title {
+    font-size: clamp(1.45rem, 6vw, 2rem);
+    text-wrap: balance;
+  }
+
+  .vf9-specs-model {
+    display: inline-block;
+  }
+
+  .vf9-specs-tabs-nav {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+    gap: 8px;
+    margin-bottom: 20px;
+  }
+
+  .vf9-spec-tab-btn {
+    margin: 0;
+    padding: 10px 12px;
+    min-height: 44px;
+    line-height: 1.35;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    border-radius: 10px;
+  }
+
+  .vf9-spec-tab-btn:focus-visible {
+    outline: 2px solid #2563eb;
+    outline-offset: 2px;
+  }
+
+  .vf9-specs-table {
+    table-layout: fixed;
+  }
+
+  .vf9-specs-table td {
+    padding: 10px 12px;
+    overflow-wrap: anywhere;
+  }
+}

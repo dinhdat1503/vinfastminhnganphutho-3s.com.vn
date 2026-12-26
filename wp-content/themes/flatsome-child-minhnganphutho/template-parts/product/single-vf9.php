@@ -16,12 +16,24 @@ remove_all_actions('woocommerce_after_single_product_summary');
 add_filter('the_content', '__return_empty_string', 9999);
 
 if (!did_action('get_header')) {
-    if (!did_action('get_header')) {
     get_header();
-}
 }
 
 $uploads_url = content_url('/uploads/official_cars/vf9');
+$vf_product_id = (int) ($vf_product_context['post_id'] ?? get_the_ID());
+$vf_dyn_cfg = function_exists('vfvp_build_dynamic_product_config')
+    ? vfvp_build_dynamic_product_config($vf_product_id, [
+        'main_price_id'      => 'vf9DynamicPrice',
+        'subnav_price_id'    => 'subnav-price-display-vf9',
+        'battery_thue_label' => 'Thuê Pin Hàng Tháng',
+        'model_param'        => 'vf9',
+    ])
+    : ['variants' => [], 'has_battery_purchase' => false, 'default_variant_id' => '', 'default_battery' => 'thue', 'initial_price' => 'Liên hệ nhận báo giá', 'main_price_id' => 'vf9DynamicPrice', 'subnav_price_id' => 'subnav-price-display-vf9', 'model_param' => 'vf9'];
+$vf_tpl_ctx        = $vf_dyn_cfg;
+$start_price       = $vf_dyn_cfg['initial_price'];
+$vf2_initial_price = $vf_dyn_cfg['initial_price'];
+$vf5_initial_price = $vf_dyn_cfg['initial_price'];
+$vf6_initial_price = $vf_dyn_cfg['initial_price'];
 ?>
 
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.css" />
@@ -156,7 +168,7 @@ $uploads_url = content_url('/uploads/official_cars/vf9');
 <!-- Sticky Subnav Bar -->
 <div class="vf-subnav" id="vf9StickySubnav">
   <div class="vf-subnav-inner">
-    <div class="vf-subnav-title">VinFast VF 9</div>
+    <div class="vf-subnav-title"><?php echo esc_html($vf_product_context['name'] ?? 'VinFast VF 9'); ?></div>
     <ul class="vf-subnav-links">
       <li><a href="#tong-quan" class="active">Tổng quan</a></li>
       <li><a href="#ngoai-that">Ngoại thất</a></li>
@@ -168,9 +180,9 @@ $uploads_url = content_url('/uploads/official_cars/vf9');
     <div class="vf-subnav-actions">
       <div class="vf-subnav-price-wrap">
         <span class="vf-subnav-price-label" style="font-size:11px; color:#64748B;">Giá niêm yết từ</span>
-        <span class="vf-subnav-price-val" id="subnav-price-display-vf9">1.348.000.000 VNĐ</span>
+        <span class="vf-subnav-price-val" id="subnav-price-display-vf9"><?php echo esc_html($vf_tpl_ctx['initial_price']); ?></span>
       </div>
-      <a href="<?php echo esc_url(home_url('/dat-coc-xe/?car=vf9')); ?>" class="vf-btn vf-btn-primary">ĐẶT CỌC NGAY</a>
+      <a href="<?php echo esc_url(home_url('/bao-gia-lan-banh/')); ?>" class="vf-btn vf-btn-primary" onclick="if(typeof vfOpenQuoteModal==='function'){vfOpenQuoteModal('VinFast VF 9');return false;}">NHẬN BÁO GIÁ</a>
     </div>
   </div>
 </div>
@@ -230,17 +242,7 @@ $uploads_url = content_url('/uploads/official_cars/vf9');
 
         <!-- Chọn Phiên Bản & Pin -->
         <div>
-          <div class="vf9-option-group-title">Chọn phiên bản trang bị:</div>
-          <div class="vf9-toggle-group" style="margin-bottom: 16px;">
-            <button class="vf9-toggle-btn active" onclick="setVF9Version('eco', this)">Phiên bản ECO</button>
-            <button class="vf9-toggle-btn" onclick="setVF9Version('plus', this)">Phiên bản PLUS</button>
-          </div>
-
-          <div class="vf9-option-group-title">Hình thức sở hữu Pin:</div>
-          <div class="vf9-toggle-group">
-            <button class="vf9-toggle-btn active" onclick="setVF9Battery('thue', this)">Thuê Pin Hàng Tháng</button>
-            <button class="vf9-toggle-btn" onclick="setVF9Battery('mua', this)">Mua Đứt Pin</button>
-          </div>
+          <?php if (function_exists('vfvp_render_dynamic_variant_controls')) { vfvp_render_dynamic_variant_controls($vf_dyn_cfg); } ?>
         </div>
 
       </div>
@@ -249,12 +251,12 @@ $uploads_url = content_url('/uploads/official_cars/vf9');
       <div class="vf9-config-price-bar">
         <div>
           <div class="vf9-sec-label" style="margin: 0;">Giá niêm yết xe (Đã bao gồm VAT):</div>
-          <div class="vf9-price-amount" id="vf9DynamicPrice">1.348.000.000 VNĐ</div>
+          <div class="vf9-price-amount" id="vf9DynamicPrice"><?php echo esc_html($vf_tpl_ctx['initial_price']); ?></div>
           <div style="font-size: 12px; color: #64748B;">*Ưu đãi hỗ trợ chi phí chuyển đổi xe xăng sang xe điện VinFast chính hãng</div>
         </div>
         <div style="display: flex; gap: 12px;">
           <a href="<?php echo esc_url(home_url('/mua-xe-tra-gop/')); ?>" class="vf-btn vf-btn-outline">DỰ TOÁN CHI PHÍ</a>
-          <button type="button" class="vf-btn vf-btn-primary" onclick="goToDepositPage('vf9')">ĐẶT CỌC ONLINE</button>
+          <button type="button" class="vf-btn vf-btn-primary" onclick="if(typeof vfOpenQuoteModal==='function'){vfOpenQuoteModal('VinFast VF 9');}else{window.location.href='<?php echo esc_url(home_url('/bao-gia-lan-banh/')); ?>';}">NHẬN BÁO GIÁ</button>
         </div>
       </div>
 
@@ -551,33 +553,7 @@ $uploads_url = content_url('/uploads/official_cars/vf9');
 <script>
   AOS.init({ duration: 800, once: true });
 
-  const vf9Prices = {
-    eco:  { thue: '1.348.000.000 VNĐ', mua: '1.999.000.000 VNĐ' },
-    plus: { thue: '1.529.000.000 VNĐ', mua: '2.199.000.000 VNĐ' }
-  };
-
-  let currentVF9Version = 'eco';
-  let currentVF9Battery = 'thue';
-
-  function updateVF9Price() {
-    const priceText = vf9Prices[currentVF9Version][currentVF9Battery];
-    document.getElementById('vf9DynamicPrice').textContent = priceText;
-    document.getElementById('subnav-price-display-vf9').textContent = priceText;
-  }
-
-  function setVF9Version(ver, btn) {
-    currentVF9Version = ver;
-    btn.parentNode.querySelectorAll('.vf9-toggle-btn').forEach(b => b.classList.remove('active'));
-    btn.classList.add('active');
-    updateVF9Price();
-  }
-
-  function setVF9Battery(bat, btn) {
-    currentVF9Battery = bat;
-    btn.parentNode.querySelectorAll('.vf9-toggle-btn').forEach(b => b.classList.remove('active'));
-    btn.classList.add('active');
-    updateVF9Price();
-  }
+  // Giá & phiên bản được điều khiển động bởi vfvp_render_dynamic_variant_controls()
 
   // Đổi màu xe VF 9 Real-time Cutouts
   document.querySelectorAll('.vf9-color-dot').forEach(dot => {
@@ -599,29 +575,6 @@ $uploads_url = content_url('/uploads/official_cars/vf9');
     });
   });
 
-  // Sticky Subnav Scroll
-  window.addEventListener('scroll', function() {
-    const subnav = document.getElementById('vf9StickySubnav');
-    if (window.scrollY > 100) {
-      subnav.classList.add('active');
-      document.body.classList.add('vf-hide-main-header');
-      var _hdr = document.getElementById('header');
-      var _hdrW = document.querySelector('.header-wrapper');
-      var _hdrM = document.querySelector('.header-main');
-      if (_hdr) _hdr.style.setProperty('display', 'none', 'important');
-      if (_hdrW) _hdrW.style.setProperty('display', 'none', 'important');
-      if (_hdrM) _hdrM.style.setProperty('display', 'none', 'important');
-    } else {
-      subnav.classList.remove('active');
-      document.body.classList.remove('vf-hide-main-header');
-      var _hdr = document.getElementById('header');
-      var _hdrW = document.querySelector('.header-wrapper');
-      var _hdrM = document.querySelector('.header-main');
-      if (_hdr) _hdr.style.removeProperty('display');
-      if (_hdrW) _hdrW.style.removeProperty('display');
-      if (_hdrM) _hdrM.style.removeProperty('display');
-    }
-  });
 
   // Tabs Thông số VF 9
   function switchVF9SpecTab(tabKey, btn) {
@@ -776,7 +729,7 @@ $uploads_url = content_url('/uploads/official_cars/vf9');
 
             <div class="vf-result-cta">
               <a href="/dat-lich-lai-thu/" class="btn-laithu">🚗 Đặt Lịch Lái Thử</a>
-              <a href="/du-toan-tra-gop/" class="btn-dutoan">📊 Dự Toán Trả Góp</a>
+              <a href="/du-toan-chi-phi/" class="btn-dutoan">📊 Dự Toán Trả Góp</a>
             </div>
           </div>
         </div>
@@ -837,7 +790,8 @@ $uploads_url = content_url('/uploads/official_cars/vf9');
     if (colorEl) {
       color = colorEl.textContent.replace(/^[^:]*:\s*/, '').trim();
     }
-    var url = '<?php echo esc_url(home_url('/dat-coc-xe/')); ?>?car=' + encodeURIComponent(slug);
+    if (typeof vfOpenQuoteModal === 'function') { vfOpenQuoteModal('VinFast VF 9'); return; }
+    var url = '<?php echo esc_url(home_url('/bao-gia-lan-banh/')); ?>?car=' + encodeURIComponent(slug);
     if (color) url += '&color=' + encodeURIComponent(color);
     window.location.href = url;
   }

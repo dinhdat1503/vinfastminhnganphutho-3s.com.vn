@@ -1,10 +1,13 @@
 <?php
 /**
- * Template Name: Chính sách bảo mật - VinFast Vĩnh Phúc
+ * Template Name: Chính sách bảo mật - VinFast Minh Ngân Phú Thọ
  * Description: Trang chính sách bảo mật thông tin khách hàng VinFast chuẩn Mobile-First Responsive
  */
 
 get_header();
+$mn_dealer = function_exists('vfvp_get_dealer_profile') ? vfvp_get_dealer_profile() : ['name' => 'VinFast Minh Ngân Phú Thọ 3S', 'phone' => '0981 33 55 22', 'address' => 'Đường Nguyễn Tất Thành, Phường Thanh Miếu, TP. Việt Trì, Tỉnh Phú Thọ', 'contact_email' => 'kinhdoanh@vinfastminhnganphutho-3s.com.vn'];
+$mn_dealer_name = (string) ($mn_dealer['name'] ?? 'VinFast Minh Ngân Phú Thọ 3S');
+$mn_dealer_email = (string) ($mn_dealer['contact_email'] ?? 'kinhdoanh@vinfastminhnganphutho-3s.com.vn');
 ?>
 
 <div class="vf-privacy-wrapper">
@@ -15,7 +18,7 @@ get_header();
       <span class="vf-privacy-badge">CHÍNH SÁCH PHÁP LÝ & BẢO MẬT</span>
       <h1 class="vf-privacy-hero-title">Chính Sách Bảo Mật Thông Tin</h1>
       <p class="vf-privacy-hero-subtitle">
-        VinFast Vĩnh Phúc cam kết bảo vệ dữ liệu cá nhân và sự riêng tư của Quý khách theo tiêu chuẩn bảo mật cao nhất và các quy định pháp luật hiện hành của Việt Nam.
+        <?php echo esc_html($mn_dealer_name); ?> cam kết bảo vệ dữ liệu cá nhân và sự riêng tư của Quý khách theo tiêu chuẩn bảo mật cao nhất và các quy định pháp luật hiện hành của Việt Nam.
       </p>
       <div class="vf-privacy-meta">
         <span>🕒 Cập nhật lần cuối: Tháng 03/2026</span>
@@ -55,7 +58,7 @@ get_header();
             <span class="vf-sec-num">01</span>
             <h2>Mục đích thu thập dữ liệu cá nhân</h2>
           </div>
-          <p>VinFast Vĩnh Phúc thu thập và xử lý thông tin cá nhân của Quý khách nhằm phục vụ các mục đích sau:</p>
+          <p><?php echo esc_html($mn_dealer_name); ?> thu thập và xử lý thông tin cá nhân của Quý khách nhằm phục vụ các mục đích sau:</p>
           <ul class="vf-check-list">
             <li>Tư vấn chi tiết thông số kỹ thuật, bảng giá lăn bánh và chính sách ưu đãi xe ô tô điện VinFast.</li>
             <li>Sắp xếp lịch hẹn lái thử xe tại showroom hoặc lái thử tận nhà theo yêu cầu của Quý khách.</li>
@@ -95,7 +98,7 @@ get_header();
             <h2>Phạm vi sử dụng thông tin</h2>
           </div>
           <p>
-            Chúng tôi chỉ sử dụng thông tin của Quý khách cho mục đích nội bộ của đại lý VinFast Vĩnh Phúc và kết nối với hệ thống VinFast Auto Việt Nam. Chúng tôi cam kết <strong>không mua bán, cho thuê, trao đổi thông tin khách hàng</strong> cho bất kỳ bên thứ ba độc lập nào vì mục đích thương mại riêng của họ.
+            Chúng tôi chỉ sử dụng thông tin của Quý khách cho mục đích nội bộ của đại lý <?php echo esc_html($mn_dealer_name); ?> và kết nối với hệ thống VinFast Auto Việt Nam. Chúng tôi cam kết <strong>không mua bán, cho thuê, trao đổi thông tin khách hàng</strong> cho bất kỳ bên thứ ba độc lập nào vì mục đích thương mại riêng của họ.
           </p>
         </section>
 
@@ -146,7 +149,7 @@ get_header();
             <h2>Biện pháp an toàn & Bảo mật công nghệ</h2>
           </div>
           <p>
-            Website VinFast Vĩnh Phúc được áp dụng chứng chỉ mã hóa dữ liệu SSL (Secure Socket Layer) 256-bit chuẩn quốc tế, giúp bảo vệ toàn diện các thông tin gửi đi từ trình duyệt của Quý khách đến máy chủ, ngăn chặn mọi hình thức can thiệp trái phép.
+            Website <?php echo esc_html($mn_dealer_name); ?> được áp dụng chứng chỉ mã hóa dữ liệu SSL (Secure Socket Layer) 256-bit chuẩn quốc tế, giúp bảo vệ toàn diện các thông tin gửi đi từ trình duyệt của Quý khách đến máy chủ, ngăn chặn mọi hình thức can thiệp trái phép.
           </p>
         </section>
 
@@ -161,19 +164,19 @@ get_header();
             <div class="vf-contact-grid">
               <div class="vf-contact-item">
                 <span class="label">🏢 Đơn vị:</span>
-                <strong>VinFast Tân Á Châu</strong>
+                <strong><?php echo esc_html($mn_dealer['name']); ?></strong>
               </div>
               <div class="vf-contact-item">
                 <span class="label">📍 Địa chỉ:</span>
-                <strong>191 Đường Hùng Vương, Phường Vĩnh Yên, Tỉnh Phú Thọ , Vinh Yen, Vietnam</strong>
+                <strong><?php echo esc_html($mn_dealer['address']); ?></strong>
               </div>
               <div class="vf-contact-item">
                 <span class="label">📞 Hotline bán hàng:</span>
-                <strong><a href="tel:0562256256">056 225 6256</a></strong>
+                <strong><a href="tel:<?php echo esc_attr(preg_replace('/[^0-9]/', '', $mn_dealer['phone'])); ?>"><?php echo esc_html($mn_dealer['phone']); ?></a></strong>
               </div>
               <div class="vf-contact-item">
                 <span class="label">✉️ Email hỗ trợ:</span>
-                <strong><a href="mailto:phuocvandangdilam@gmail.com">phuocvandangdilam@gmail.com</a></strong>
+                <strong><a href="mailto:<?php echo esc_attr($mn_dealer_email); ?>"><?php echo esc_html($mn_dealer_email); ?></a></strong>
               </div>
             </div>
           </div>

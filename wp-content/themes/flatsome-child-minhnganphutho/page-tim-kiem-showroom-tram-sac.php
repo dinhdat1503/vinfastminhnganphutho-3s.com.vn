@@ -1,6 +1,6 @@
 <?php
 /**
- * Template Name: Tìm kiếm Showroom & Trạm sạc - VinFast Vĩnh Phúc
+ * Template Name: Tìm kiếm Showroom & Trạm sạc - VinFast Minh Ngân Phú Thọ
  * Description: Trang tra cứu Showroom 3S, Xưởng dịch vụ và Trạm sạc Ô tô điện VinFast chuẩn Mobile-First Responsive, hỗ trợ API Hành chính & Định vị GPS
  */
 
@@ -104,18 +104,19 @@ $uploads_url = content_url('/uploads/official_cars/common');
                data-type="showroom"
                data-lat="21.31295" 
                data-lng="105.590112"
-               data-title="VinFast Tân Á Châu - Showroom 3S & Xưởng Dịch Vụ"
-               data-mapquery="191+Đường+Hùng+Vương+Vĩnh+Yên">
+               data-title="<?php echo esc_attr((function_exists('vfvp_get_dealer_profile') ? vfvp_get_dealer_profile()['name'] : 'VinFast Minh Ngân Phú Thọ 3S') . ' - Showroom 3S & Xưởng Dịch Vụ'); ?>"
+               data-mapquery="Đường+Nguyễn+Tất+Thành+Thanh+Miếu+Việt+Trì">
             <div class="vf-map-card-top">
               <div class="vf-map-card-tag showroom">Showroom 3S & Xưởng Dịch vụ Chính Hãng</div>
               <div class="vf-map-card-distance" style="display:none;"></div>
             </div>
-            <h3 class="vf-map-card-name">VinFast Tân Á Châu - Showroom 3S & Xưởng Dịch Vụ</h3>
+            <?php $mn_map_d = function_exists('vfvp_get_dealer_profile') ? vfvp_get_dealer_profile() : ['name' => 'VinFast Minh Ngân Phú Thọ 3S', 'phone' => '0981 33 55 22', 'address' => 'Đường Nguyễn Tất Thành, Phường Thanh Miếu, TP. Việt Trì, Tỉnh Phú Thọ']; ?>
+            <h3 class="vf-map-card-name"><?php echo esc_html($mn_map_d['name']); ?> - Showroom 3S & Xưởng Dịch Vụ</h3>
             
             <div class="vf-map-card-info">
-              <p class="vf-map-addr"><span class="vf-info-icon">📍</span> 191 Đường Hùng Vương, Phường Vĩnh Yên, Tỉnh Phú Thọ , Vinh Yen, Vietnam</p>
-              <p class="vf-map-phone"><span class="vf-info-icon">📞</span> Hotline Kinh doanh: <strong>056 225 6256</strong></p>
-              <p class="vf-map-phone"><span class="vf-info-icon">✉️</span> Email: <strong>phuocvandangdilam@gmail.com</strong></p>
+              <p class="vf-map-addr"><span class="vf-info-icon">📍</span> <?php echo esc_html($mn_map_d['address']); ?></p>
+              <p class="vf-map-phone"><span class="vf-info-icon">📞</span> Hotline Kinh doanh: <strong><?php echo esc_html($mn_map_d['phone']); ?></strong></p>
+              <p class="vf-map-phone"><span class="vf-info-icon">✉️</span> Email: <strong>ngodinhdat15@gmail.com</strong></p>
               <p class="vf-map-hours"><span class="vf-info-icon">🕒</span> Giờ làm việc: 08:00 - 18:00 (Thứ 2 - Chủ Nhật)</p>
             </div>
 
@@ -565,7 +566,7 @@ $uploads_url = content_url('/uploads/official_cars/common');
         <div class="vf-map-sticky-wrap">
           <div class="vf-map-current-target" id="vfMapTargetBar">
             <span class="vf-target-dot"></span>
-            <span id="vfTargetTitle">VinFast Tân Á Châu - Showroom 3S & Xưởng Dịch Vụ</span>
+            <span id="vfTargetTitle"><?php echo esc_html((function_exists('vfvp_get_dealer_profile') ? vfvp_get_dealer_profile()['name'] : 'VinFast Minh Ngân Phú Thọ 3S') . ' - Showroom 3S & Xưởng Dịch Vụ'); ?></span>
           </div>
           <iframe 
             id="vfMapIframe"

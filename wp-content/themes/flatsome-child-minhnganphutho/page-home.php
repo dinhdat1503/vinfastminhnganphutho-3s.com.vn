@@ -10,152 +10,91 @@ get_header();
 
 $theme_uri = get_stylesheet_directory_uri();
 $cars_uri  = $theme_uri . '/assets/images/vinfast-cars/';
+$public_cars = array_filter(
+    VF_Vehicle_Repository::get_all_cars(),
+    static fn($car) => ($car['status'] ?? '') !== 'BLOCKED'
+);
+$vf7_hero = $public_cars['vinfast-vf-7'] ?? [];
+$vf8_hero = $public_cars['vinfast-vf-8'] ?? [];
+$vf7_hero_range = $vf7_hero['vf7_shared_specs']['plus_awd_range_km'] ?? null;
+$vf7_hero_power = $vf7_hero['vf7_shared_specs']['plus_awd_power_kw'] ?? null;
 
-// Danh sách xe điện cá nhân chính hãng VinFast (dữ liệu hiển thị chuẩn showroom)
-$personal_cars = [
-    [
-        'name'     => 'VinFast VF 3',
-        'segment'  => 'Mini SUV Đô Thị',
-        'badge'    => 'BÁN CHẠY',
-        'badge_bg' => '#DC2626',
-        'image'    => $cars_uri . 'official_vf3.webp',
-        'range'    => '210 km',
-        'seats'    => '4 Chỗ',
-        'price'    => '240.000.000 đ',
-        'slug'     => 'vinfast-vf-3',
-    ],
-    [
-        'name'     => 'VinFast VF 5 Plus',
-        'segment'  => 'A-SUV Đa Dụng',
-        'badge'    => '',
-        'badge_bg' => '',
-        'image'    => $cars_uri . 'official_vf5.webp',
-        'range'    => '326 km',
-        'seats'    => '5 Chỗ',
-        'price'    => '468.000.000 đ',
-        'slug'     => 'vinfast-vf-5',
-    ],
-    [
-        'name'     => 'VinFast VF 6',
-        'segment'  => 'B-SUV Thời Thượng',
-        'badge'    => '',
-        'badge_bg' => '',
-        'image'    => $cars_uri . 'official_vf6.webp',
-        'range'    => '399 km',
-        'seats'    => '5 Chỗ',
-        'price'    => '675.000.000 đ',
-        'slug'     => 'vinfast-vf-6',
-    ],
-    [
-        'name'     => 'VinFast VF 7',
-        'segment'  => 'C-SUV Thể Thao Cao Cấp',
-        'badge'    => 'NỔI BẬT',
-        'badge_bg' => '#2563EB',
-        'image'    => $cars_uri . 'official_vf7.webp',
-        'range'    => '431 km',
-        'seats'    => '5 Chỗ',
-        'price'    => '850.000.000 đ',
-        'slug'     => 'vinfast-vf-7',
-    ],
-    [
-        'name'     => 'VinFast VF 8',
-        'segment'  => 'D-SUV Sang Trọng',
-        'badge'    => '',
-        'badge_bg' => '',
-        'image'    => $cars_uri . 'official_vf8_allnew.png',
-        'range'    => '471 km',
-        'seats'    => '5 Chỗ',
-        'price'    => '1.090.000.000 đ',
-        'slug'     => 'vinfast-vf-8',
-    ],
-    [
-        'name'     => 'VinFast VF 9',
-        'segment'  => 'E-SUV Flagship Đẳng Cấp',
-        'badge'    => 'FLAGSHIP',
-        'badge_bg' => '#111827',
-        'image'    => $cars_uri . 'official_vf9.webp',
-        'range'    => '602 km',
-        'seats'    => '6 - 7 Chỗ',
-        'price'    => '1.589.000.000 đ',
-        'slug'     => 'vinfast-vf-9',
-    ],
+// Keep the existing showroom lineup and include published vehicles added in WordPress.
+$featured_slugs = [
+    'vinfast-vf-3', 'vinfast-vf-5', 'vinfast-vf-6', 'vinfast-vf-7', 'vinfast-vf-8', 'vinfast-vf-9',
+    'minio-green', 'herio-green', 'limo-green', 'ec-van',
 ];
+$published_slugs = array_keys(array_filter($public_cars, static fn($car) => !empty($car['post_id'])));
+$collection = ['personal' => [], 'commercial' => []];
+foreach (array_unique(array_merge($featured_slugs, $published_slugs)) as $slug) {
+    if (!isset($public_cars[$slug])) {
+        continue;
+    }
+    $car = $public_cars[$slug];
+    $offers = VF_Vehicle_Repository::get_public_price_options_for_car($car);
+    $group = $car['collection_group'] ?? 'personal';
+    $permalink = empty($car['post_id']) ? false : get_permalink($car['post_id']);
+    $collection[$group][] = [
+        'name' => $car['name'],
+        'segment' => $car['segment'] ?? '',
+        'badge' => $car['badge'] ?? '',
+        'badge_bg' => sanitize_hex_color($car['badge_bg'] ?? ''),
+        'image' => $car['image'] ?? '',
+        'range' => $car['specs_summary']['range'] ?? '—',
+        'seats' => $car['specs_summary']['seats'] ?? '—',
+        'price' => $offers ? number_format(min(array_column($offers, 'price')), 0, ',', '.') . ' đ' : 'Liên hệ nhận báo giá',
+        'url' => $permalink ?: home_url('/product/' . $slug . '/'),
+    ];
+}
+$personal_cars = $collection['personal'];
+$commercial_cars = $collection['commercial'];
 
-// Danh sách xe thương mại Green Series
-$commercial_cars = [
-    [
-        'name'     => 'Minio Green',
-        'segment'  => 'Đô Thị Vận Tải Nhỏ Gọn',
-        'image'    => $cars_uri . 'official_minio.webp',
-        'range'    => '220 km',
-        'seats'    => '2 - 4 Chỗ',
-        'price'    => 'Liên hệ nhận giá',
-        'slug'     => 'minio-green',
-    ],
-    [
-        'name'     => 'Herio Green',
-        'segment'  => 'Dịch Vụ Đón Tiễn Sang Trọng',
-        'image'    => $cars_uri . 'official_herio.png',
-        'range'    => '350 km',
-        'seats'    => '5 Chỗ',
-        'price'    => 'Liên hệ nhận giá',
-        'slug'     => 'herio-green',
-    ],
-    [
-        'name'     => 'Limo Green',
-        'segment'  => 'Đưa Đón Chuyên Cơ Mặt Đất',
-        'image'    => $cars_uri . 'official_limo.png',
-        'range'    => '450 km',
-        'seats'    => '7 Chỗ VIP',
-        'price'    => 'Liên hệ nhận giá',
-        'slug'     => 'limo-green',
-    ],
-    [
-        'name'     => 'EC Van',
-        'segment'  => 'Xe Tải Điện Vận Chuyển Hàng',
-        'image'    => $cars_uri . 'official_ecvan.webp',
-        'range'    => '280 km',
-        'seats'    => 'Tải trọng 950 kg',
-        'price'    => 'Liên hệ nhận giá',
-        'slug'     => 'ec-van',
-    ],
-];
-
-// Lấy 3 bài tin tức mới nhất từ WordPress (nếu có)
+// Lấy tối đa 4 bài tin tức đã xuất bản mới nhất từ WordPress.
 $recent_posts = get_posts([
-    'numberposts' => 3,
+    'numberposts' => 4,
     'post_status' => 'publish',
 ]);
 
+// Hero stage sits on a dark spotlight, so prefer transparent WebP/PNG cutouts over opaque white-background JPEGs.
+$vf7_hero_image = (!empty($vf7_hero['image']) && !preg_match('/\.(jpe?g)$/i', (string) $vf7_hero['image']))
+    ? $vf7_hero['image']
+    : ($cars_uri . 'official_vf7.webp');
+$vf8_hero_image = (!empty($vf8_hero['image']) && !preg_match('/\.(jpe?g)$/i', (string) $vf8_hero['image']))
+    ? $vf8_hero['image']
+    : ($cars_uri . 'official_vf8.webp');
+
 // Cấu hình Slide Hero Showcase (Hỗ trợ ACF Repeater hoặc Fallback mặc định chuẩn Showroom)
+$vf7_hero_hp = $vf7_hero_power === null ? null : vf_vf7_power_hp($vf7_hero_power);
 $default_hero_slides = [
-    [
-        'eyebrow'      => 'VINFAST VF 7 • ALL-ELECTRIC SUV',
+    'vinfast-vf-7' => [
+        'eyebrow'      => ($vf7_hero['name'] ?? '') . ' • ALL-ELECTRIC SUV',
         'badge'        => 'Tiêu điểm',
         'badge_class'  => '',
         'title'        => 'Bứt Phá Giới Hạn<br><span class="text-gradient">Công Nghệ Tương Lai</span>',
-        'desc'         => 'Thiết kế phi đối xứng định hình phong cách thời thượng, công suất 349 mã lực uy lực, dẫn động 2 cầu toàn thời gian AWD và quãng đường di chuyển 496 km.',
-        'btn_primary'  => ['text' => 'Khám phá VF 7', 'url' => '#collection'],
+        'desc'         => 'Thiết kế phi đối xứng định hình phong cách thời thượng với tùy chọn dẫn động 2 cầu toàn thời gian AWD.'
+            . ($vf7_hero_hp === null ? '' : ' Công suất bản Plus AWD khoảng ' . $vf7_hero_hp . ' mã lực.')
+            . ($vf7_hero_range === null ? '' : ' Quãng đường bản Plus AWD ' . vf_format_vf7_number($vf7_hero_range) . ' km theo NEDC.'),
+        'btn_primary'  => ['text' => 'Khám phá ' . ($vf7_hero['name'] ?? ''), 'url' => '#collection'],
         'btn_secondary'=> ['text' => 'Đăng ký lái thử', 'url' => home_url('/dang-ky-lai-thu/')],
-        'image'        => $cars_uri . 'official_vf7.webp',
-        'alt'          => 'VinFast VF 7 Plus — SUV điện thể thao thời thượng',
+        'image'        => $vf7_hero_image,
+        'alt'          => $vf7_hero['name'] ?? '',
         'specs'        => [
-            ['val' => '349 <small>HP</small>', 'lbl' => 'Công suất tối đa'],
-            ['val' => '496 <small>km</small>', 'lbl' => 'Tầm hoạt động'],
+            ['val' => $vf7_hero_hp === null ? '—' : $vf7_hero_hp . ' <small>HP</small>', 'lbl' => 'Công suất Plus AWD'],
+            ['val' => $vf7_hero_range === null ? '—' : vf_format_vf7_number($vf7_hero_range) . ' <small>km</small>', 'lbl' => 'Tầm hoạt động NEDC'],
             ['val' => '5.8 <small>giây</small>', 'lbl' => '0-100 km/h'],
         ],
         'is_service'   => false,
     ],
-    [
-        'eyebrow'      => 'VINFAST VF 8 • D-SEGMENT LUXURY SUV',
+    'vinfast-vf-8' => [
+        'eyebrow'      => ($vf8_hero['name'] ?? '') . ' • D-SEGMENT LUXURY SUV',
         'badge'        => 'Quốc tế',
         'badge_class'  => 'badge-gold',
         'title'        => 'Tiên Phong Đẳng Cấp<br><span class="text-gradient">Sang Trọng Toàn Cầu</span>',
         'desc'         => 'Chuẩn an toàn 5 sao hàng đầu thế giới, hệ thống lái tự động thông minh ADAS cấp độ 2 và trợ lý ảo Vivi điều khiển giọng nói tiếng Việt đa vùng miền.',
-        'btn_primary'  => ['text' => 'Khám phá VF 8', 'url' => '#collection'],
+        'btn_primary'  => ['text' => 'Khám phá ' . ($vf8_hero['name'] ?? ''), 'url' => '#collection'],
         'btn_secondary'=> ['text' => 'Dự toán lăn bánh', 'url' => home_url('/du-toan-chi-phi/')],
-        'image'        => $cars_uri . 'official_vf8.webp',
-        'alt'          => 'VinFast VF 8 — SUV điện hạng D thông minh toàn cầu',
+        'image'        => $vf8_hero_image,
+        'alt'          => $vf8_hero['name'] ?? '',
         'specs'        => [
             ['val' => '402 <small>HP</small>', 'lbl' => 'Công suất (Plus)'],
             ['val' => '471 <small>km</small>', 'lbl' => 'Quãng đường (WLTP)'],
@@ -163,7 +102,7 @@ $default_hero_slides = [
         ],
         'is_service'   => false,
     ],
-    [
+    'service' => [
         'eyebrow'      => 'VINFAST MINH NGÂN • ĐẠI LÝ ỦY QUYỀN 3S',
         'badge'        => 'Chính hãng',
         'badge_class'  => 'badge-green',
@@ -183,7 +122,7 @@ $default_hero_slides = [
 ];
 
 // Cho phép nạp từ ACF nếu quản trị viên đã cấu hình
-$hero_slides = $default_hero_slides;
+$hero_slides = array_values(array_intersect_key($default_hero_slides, $public_cars + ['service' => true]));
 if (function_exists('get_field')) {
     $acf_slides = get_field('hero_slides');
     if (!empty($acf_slides) && is_array($acf_slides)) {
@@ -208,7 +147,7 @@ $slide_duration = 8000;
 
       <!-- OPTIONAL VIDEO HERO CONTAINER (Hỗ trợ cấu hình từ Admin) -->
       <div class="hero-video-wrap" id="heroVideoWrap" aria-hidden="true">
-        <video class="hero-bg-video" id="heroBgVideo" muted loop playsinline poster="<?php echo esc_url($cars_uri . 'official_vf7.webp'); ?>">
+        <video class="hero-bg-video" id="heroBgVideo" muted loop playsinline poster="<?php echo esc_url($vf7_hero_image); ?>">
           <source src="" type="video/mp4">
         </video>
         <div class="video-overlay"></div>
@@ -387,7 +326,9 @@ $slide_duration = 8000;
             <?php endif; ?>
           </div>
           <div class="card-image-wrap">
-            <img src="<?php echo esc_url($car['image']); ?>" alt="<?php echo esc_attr($car['name']); ?>" loading="lazy">
+            <?php if ($car['image']) : ?>
+              <img src="<?php echo esc_url($car['image']); ?>" alt="<?php echo esc_attr($car['name']); ?>" loading="lazy">
+            <?php endif; ?>
           </div>
           <div class="card-specs-row">
             <div class="card-spec-item">
@@ -401,10 +342,10 @@ $slide_duration = 8000;
           </div>
           <div class="card-footer">
             <div class="card-price-group">
-              <span class="card-price-lbl">Giá niêm yết (DEMO)</span>
+              <span class="card-price-lbl">Giá từ (DEMO)</span>
               <span class="card-price-val"><?php echo esc_html($car['price']); ?></span>
             </div>
-            <a href="<?php echo esc_url(home_url('/product/' . $car['slug'] . '/')); ?>" class="btn btn-secondary card-btn">Khám phá</a>
+            <a href="<?php echo esc_url($car['url']); ?>" class="btn btn-secondary card-btn">Khám phá</a>
           </div>
         </article>
         <?php endforeach; ?>
@@ -421,7 +362,9 @@ $slide_duration = 8000;
             </div>
           </div>
           <div class="card-image-wrap">
-            <img src="<?php echo esc_url($car['image']); ?>" alt="<?php echo esc_attr($car['name']); ?>" loading="lazy">
+            <?php if ($car['image']) : ?>
+              <img src="<?php echo esc_url($car['image']); ?>" alt="<?php echo esc_attr($car['name']); ?>" loading="lazy">
+            <?php endif; ?>
           </div>
           <div class="card-specs-row">
             <div class="card-spec-item">
@@ -544,36 +487,30 @@ $slide_duration = 8000;
       </div>
 
       <div class="commercial-grid">
-        <div class="commercial-card">
-          <span class="eyebrow" style="margin-bottom: 6px;">VẬN TẢI ĐÔ THỊ</span>
-          <h3 class="heading-card">Minio Green</h3>
-          <p class="caption" style="margin-bottom: 16px;">Lựa chọn thông minh cho di chuyển nội đô linh hoạt.</p>
-          <div class="card-image-wrap" style="height: 180px;">
-            <img src="<?php echo esc_url($cars_uri . 'official_minio.webp'); ?>" alt="Minio Green" loading="lazy">
-          </div>
-          <a href="tel:0981335522" class="btn btn-secondary" style="margin-top: auto; width: 100%;">Nhận tư vấn doanh nghiệp</a>
-        </div>
-
-        <div class="commercial-card">
-          <span class="eyebrow" style="margin-bottom: 6px;">DỊCH VỤ ĐÓN TIỄN</span>
-          <h3 class="heading-card">Herio Green</h3>
-          <p class="caption" style="margin-bottom: 16px;">Vận hành êm ái, khoang hành khách rộng rãi lịch sự.</p>
-          <div class="card-image-wrap" style="height: 180px;">
-            <img src="<?php echo esc_url($cars_uri . 'official_herio.png'); ?>" alt="Herio Green" loading="lazy">
-          </div>
-          <a href="tel:0981335522" class="btn btn-secondary" style="margin-top: auto; width: 100%;">Nhận tư vấn doanh nghiệp</a>
-        </div>
-
-        <div class="commercial-card">
-          <span class="eyebrow" style="margin-bottom: 6px;">CHỞ HÀNG LOGISTICS</span>
-          <h3 class="heading-card">EC Van</h3>
-          <p class="caption" style="margin-bottom: 16px;">Thùng hàng dung tích lớn, chuyên chở 24/7 không cấm giờ.</p>
-          <div class="card-image-wrap" style="height: 180px;">
-            <img src="<?php echo esc_url($cars_uri . 'official_ecvan.webp'); ?>" alt="EC Van" loading="lazy">
-          </div>
-          <a href="tel:0981335522" class="btn btn-secondary" style="margin-top: auto; width: 100%;">Nhận tư vấn doanh nghiệp</a>
-          </div>
-        </div>
+        <?php
+        $spotlights = [
+            'minio-green' => ['VẬN TẢI ĐÔ THỊ', 'Lựa chọn thông minh cho di chuyển nội đô linh hoạt.'],
+            'herio-green' => ['DỊCH VỤ ĐÓN TIỄN', 'Vận hành êm ái, khoang hành khách rộng rãi lịch sự.'],
+            'ec-van' => ['CHỞ HÀNG LOGISTICS', 'Thùng hàng dung tích lớn, chuyên chở 24/7 không cấm giờ.'],
+        ];
+        foreach ($spotlights as $slug => [$heading, $caption]) :
+            if (($public_cars[$slug]['collection_group'] ?? '') !== 'commercial') {
+                continue;
+            }
+            $car = $public_cars[$slug];
+            ?>
+            <div class="commercial-card">
+              <span class="eyebrow" style="margin-bottom: 6px;"><?php echo esc_html($heading); ?></span>
+              <h3 class="heading-card"><?php echo esc_html($car['name']); ?></h3>
+              <p class="caption" style="margin-bottom: 16px;"><?php echo esc_html($caption); ?></p>
+              <div class="card-image-wrap" style="height: 180px;">
+                <?php if (!empty($car['image'])) : ?>
+                  <img src="<?php echo esc_url($car['image']); ?>" alt="<?php echo esc_attr($car['name']); ?>" loading="lazy">
+                <?php endif; ?>
+              </div>
+              <a href="tel:0981335522" class="btn btn-secondary" style="margin-top: auto; width: 100%;">Nhận tư vấn doanh nghiệp</a>
+            </div>
+        <?php endforeach; ?>
       </div>
   </section>
 
@@ -625,7 +562,7 @@ $slide_duration = 8000;
             Lập bảng dự toán trả góp ngân hàng theo phương thức dư nợ giảm dần, số tiền trả trước từ 20%, chi tiết số tiền gốc và lãi phải trả từng tháng.
           </p>
           <div>
-            <a href="<?php echo esc_url(home_url('/du-toan-tra-gop/')); ?>" class="btn btn-secondary finance-btn">Tính lịch trả góp &rarr;</a>
+            <a href="<?php echo esc_url(home_url('/du-toan-chi-phi/#tra-gop')); ?>" class="btn btn-secondary finance-btn">Tính lịch trả góp &rarr;</a>
           </div>
           <div class="finance-tags">
             <span class="tag-pill">Dư nợ giảm dần</span>
@@ -680,7 +617,7 @@ $slide_duration = 8000;
           <div class="news-list">
             <?php foreach ($recent_posts as $post_item) : ?>
               <?php
-                $thumb = get_the_post_thumbnail_url($post_item->ID, 'medium') ?: 'https://images.unsplash.com/photo-1558441719-f0a996841893?auto=format&fit=crop&w=200&q=80';
+                $thumb = get_the_post_thumbnail_url($post_item->ID, 'medium') ?: (get_stylesheet_directory_uri() . '/assets/images/vinfast-cars/official_vf7.webp');
               ?>
               <article class="news-item">
                 <img src="<?php echo esc_url($thumb); ?>" alt="<?php echo esc_attr(get_the_title($post_item->ID)); ?>" class="news-item-thumb">
@@ -712,7 +649,7 @@ $slide_duration = 8000;
 
           <div class="news-list">
             <article class="news-item">
-              <img src="https://images.unsplash.com/photo-1558441719-f0a996841893?auto=format&fit=crop&w=200&q=80" alt="Sự kiện lái thử" class="news-item-thumb">
+              <img src="<?php echo esc_url(get_stylesheet_directory_uri() . '/assets/images/vinfast-cars/official_vf7.webp'); ?>" alt="Sự kiện lái thử" class="news-item-thumb">
               <div class="news-item-info">
                 <span class="caption">SỰ KIỆN TRẢI NGHIỆM</span>
                 <h4 style="font-size: 15px; font-weight: 600; margin: 4px 0 6px; line-height: 1.35;">Mời tham gia ngày hội trải nghiệm VinFast VF 7 tại TP. Việt Trì</h4>
@@ -725,7 +662,7 @@ $slide_duration = 8000;
               <div class="news-item-info">
                 <span class="caption">CÔNG NGHỆ PIN V-GREEN</span>
                 <h4 style="font-size: 15px; font-weight: 600; margin: 4px 0 6px; line-height: 1.35;">Tìm hiểu chính sách bảo hành pin 10 năm của VinFast có gì đặc biệt?</h4>
-                <a href="<?php echo esc_url(home_url('/chinh-sach-bao-hanh/')); ?>" class="btn-link" style="font-size: 13px;">Xem chính sách</a>
+                <a href="<?php echo esc_url(home_url('/dat-lich-dich-vu/')); ?>" class="btn-link" style="font-size: 13px;">Xem chính sách</a>
               </div>
             </article>
 
@@ -808,25 +745,6 @@ $slide_duration = 8000;
         </div>
       </div>
   </section>
-
-  <!-- ========================================================================
-       POPUP ƯU ĐÃI TỰ ĐÓNG (PROMO POPUP)
-       ======================================================================== -->
-  <div class="promo-popup-backdrop" id="promoPopup" role="dialog" aria-modal="true" aria-labelledby="promoTitle">
-    <div class="promo-popup-card">
-      <button class="popup-close-x" id="closePopupBtn" aria-label="Đóng popup ưu đãi">&times;</button>
-      <span class="eyebrow">ƯU ĐÃI ĐẶC QUYỀN TRONG THÁNG</span>
-      <h3 class="heading-card" id="promoTitle" style="margin-bottom: 12px;">Nhận Báo Giá Lăn Bánh & Ưu Đãi Phụ Kiện Chính Hãng</h3>
-      <p class="body-regular" style="margin-bottom: 24px; font-size: 14px;">
-        Đăng ký nhận bảng dự toán lăn bánh miễn phí cùng gói quà tặng sạc pin độc quyền tại <strong>VinFast Minh Ngân Phú Thọ</strong>.
-      </p>
-      <div style="display: flex; flex-direction: column; gap: 10px;">
-        <a href="<?php echo esc_url(home_url('/dang-ky-lai-thu/')); ?>" class="btn btn-primary" id="dismissPopupBtn">Nhận ưu đãi ngay</a>
-        <button class="btn btn-secondary" onclick="document.getElementById('promoPopup').classList.remove('active')" style="min-height: 40px; font-size: 13px;">Để sau</button>
-      </div>
-      <p class="caption" style="text-align: center; margin-top: 14px; font-size: 11px;">Thông báo sẽ tự động đóng sau 15 giây</p>
-    </div>
-  </div>
 
 </div><!-- .homepage-premium-wrapper -->
 

@@ -1,5 +1,5 @@
 /**
- * VinFast Vĩnh Phúc — Auto-Load Promo Popup & Lead Form Handler
+ * VinFast Minh Ngân Phú Thọ — Auto-Load Promo Popup & Lead Form Handler
  * Shows promo popup on page load, automatically closes after 15s if untouched.
  */
 (function() {
@@ -66,47 +66,65 @@
     window.vfCloseModal();
   };
 
-  window.vfOpenQuoteModal = function(carName) {
-    window.vfOpenModal('vfQuoteModal');
-    if (carName) {
-      var carImg = document.querySelector('.vf-modal-car-img');
-      if (carImg) {
-        var lower = carName.toLowerCase();
-        var carSlug = 'vf8';
-        if (lower.indexOf('vf 3') !== -1 || lower.indexOf('vf3') !== -1) carSlug = 'vf3';
-        else if (lower.indexOf('wild') !== -1) carSlug = 'vfwild';
-        else if (lower.indexOf('all new') !== -1 || lower.indexOf('allnew') !== -1) carSlug = 'vf8_allnew';
-        else if (lower.indexOf('vf 5') !== -1 || lower.indexOf('vf5') !== -1) carSlug = 'vf5';
-        else if (lower.indexOf('vf 6') !== -1 || lower.indexOf('vf6') !== -1) carSlug = 'vf6';
-        else if (lower.indexOf('vf 7') !== -1 || lower.indexOf('vf7') !== -1) carSlug = 'vf7';
-        else if (lower.indexOf('vf 9') !== -1 || lower.indexOf('vf9') !== -1) carSlug = 'vf9';
-        else if (lower.indexOf('vf 2') !== -1 || lower.indexOf('vf2') !== -1) carSlug = 'vf2';
-        else if (lower.indexOf('mpv 7') !== -1 || lower.indexOf('mpv7') !== -1) carSlug = 'mpv7';
-        else if (lower.indexOf('ec van') !== -1 || lower.indexOf('ecvan') !== -1) carSlug = 'ecvan';
-        else if (lower.indexOf('minio') !== -1) carSlug = 'minio';
-        else if (lower.indexOf('herio') !== -1) carSlug = 'herio';
-        else if (lower.indexOf('nerio') !== -1) carSlug = 'nerio';
-        else if (lower.indexOf('limo') !== -1) carSlug = 'limo';
-        
-        var uploadBase = carImg.src.substring(0, carImg.src.lastIndexOf('/'));
-        var ext = (['vf2', 'vf8_allnew', 'herio', 'limo'].indexOf(carSlug) !== -1) ? '.png' : '.webp';
-        carImg.src = uploadBase + '/official_' + carSlug + ext;
-      }
+  function normalizeVehicleReference(value) {
+    return String(value || '').toLowerCase().normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '')
+      .replace(/^vinfast/, '').replace(/theallnew$/, 'allnew');
+  }
 
-      var selects = document.querySelectorAll('#vfQuoteModal select, #modal-laythu select, select[name="car-model"], select[name="your-car"], .wpcf7-select');
-      selects.forEach(function(select) {
-        for (var i = 0; i < select.options.length; i++) {
-          var val = select.options[i].value.toLowerCase();
-          var txt = select.options[i].text.toLowerCase();
-          var target = carName.toLowerCase();
-          if (val.indexOf(target) !== -1 || txt.indexOf(target) !== -1 || target.indexOf(val) !== -1) {
-            select.selectedIndex = i;
-            break;
-          }
-        }
-      });
+  window.vfSelectLeadVehicle = function(select, requested) {
+    var reference = normalizeVehicleReference(requested);
+    if (!select || !reference) return;
+
+    var cars = window.vfLeadVehicles || {};
+    var match = Array.from(select.options).find(function(option) {
+      var car = cars[option.value];
+      if (!car) return false;
+
+      var slug = normalizeVehicleReference(car.slug);
+      return [normalizeVehicleReference(option.value), normalizeVehicleReference(car.name), slug,
+        slug.replace(/green$/, ''), slug.replace(/^vfmpv/, 'mpv')].indexOf(reference) !== -1;
+    });
+    if (match) {
+      select.value = match.value;
+      select.dispatchEvent(new Event('change', { bubbles: true }));
     }
   };
+
+  window.vfOpenQuoteModal = function(carName) {
+    var modal = getModalElement('vfQuoteModal');
+    window.vfOpenModal('vfQuoteModal');
+    if (modal && carName) {
+      window.vfSelectLeadVehicle(modal.querySelector('.vf-lead-car-model'), carName);
+    }
+  };
+
+  function initLeadVehicleControls() {
+    var quote = document.getElementById('vfQuoteModal');
+    var select = quote && quote.querySelector('.vf-lead-car-model');
+    var image = quote && quote.querySelector('.vf-modal-car-img');
+    if (select && image) {
+      var originalImage = image.getAttribute('src');
+      var originalAlt = image.alt;
+      function updateQuoteImage() {
+        var car = (window.vfLeadVehicles || {})[select.value];
+        image.hidden = Boolean(car && !car.image);
+        if (car && car.image) {
+          image.src = car.image;
+          image.alt = car.name;
+        } else if (!car && originalImage) {
+          image.src = originalImage;
+          image.alt = originalAlt;
+        }
+      }
+      select.addEventListener('change', updateQuoteImage);
+      select.form.addEventListener('reset', function() { setTimeout(updateQuoteImage, 0); });
+      updateQuoteImage();
+    }
+    document.querySelectorAll('[data-vf-lead-selection]').forEach(function(block) {
+      window.vfSelectLeadVehicle(block.querySelector('.vf-lead-car-model'), block.dataset.vfLeadSelection);
+    });
+  }
 
   window.vfToggleSubmenu = function(btn) {
     if (!btn) return;
@@ -155,10 +173,12 @@
 
   if (document.readyState === 'complete' || document.readyState === 'interactive') {
     updatePromoBadges();
+    initLeadVehicleControls();
     setTimeout(initAutoPopup, 400);
   } else {
     document.addEventListener('DOMContentLoaded', function() {
       updatePromoBadges();
+      initLeadVehicleControls();
       setTimeout(initAutoPopup, 400);
     });
   }

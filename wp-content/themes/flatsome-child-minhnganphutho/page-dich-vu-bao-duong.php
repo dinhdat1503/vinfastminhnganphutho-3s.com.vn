@@ -1,6 +1,6 @@
 <?php
 /**
- * Template Name: Dịch vụ bảo dưỡng - VinFast Vĩnh Phúc
+ * Template Name: Dịch vụ bảo dưỡng - VinFast Minh Ngân Phú Thọ
  * Description: Trang dịch vụ bảo dưỡng xe ô tô điện VinFast chuẩn Mobile-First Responsive (Tối giản - Không icon)
  */
 
@@ -150,7 +150,8 @@ $uploads_url = content_url('/uploads/official_cars/service');
               <img src="<?php echo esc_url($uploads_url . '/service_workshop_banner.png'); ?>" alt="Bảo dưỡng tiêu chuẩn chính hãng">
             </div>
             <p class="vf-m-adv-text">
-              Bảo dưỡng xe tại hệ thống Xưởng Dịch vụ VinFast Vĩnh Phúc giúp xe vận hành an toàn, bền bỉ và giữ giá trị lâu dài nhờ quy trình tiêu chuẩn chính hãng, đội ngũ kỹ thuật viên vững tay nghề được đào tạo bài bản và trang thiết bị hiện đại.
+              <?php $mn_d = function_exists('vfvp_get_dealer_profile') ? vfvp_get_dealer_profile() : ['name' => 'VinFast Minh Ngân Phú Thọ 3S']; ?>
+              Bảo dưỡng xe tại hệ thống Xưởng Dịch vụ <?php echo esc_html($mn_d['name']); ?> giúp xe vận hành an toàn, bền bỉ và giữ giá trị lâu dài nhờ quy trình tiêu chuẩn chính hãng, đội ngũ kỹ thuật viên vững tay nghề được đào tạo bài bản và trang thiết bị hiện đại.
             </p>
           </div>
 
@@ -238,7 +239,8 @@ $uploads_url = content_url('/uploads/official_cars/service');
           
           <div class="vf-m-support-card">
             <h3>DỊCH VỤ KHÁCH HÀNG 24/7</h3>
-            <a href="tel:0562256256" class="vf-m-phone-link">Hotline Tân Á Châu: 056 225 6256</a>
+            <?php $mn_dealer = function_exists('vfvp_get_dealer_profile') ? vfvp_get_dealer_profile() : ['name' => 'VinFast Minh Ngân Phú Thọ 3S', 'phone' => '0981 33 55 22']; ?>
+            <a href="tel:<?php echo esc_attr(preg_replace('/[^0-9]/', '', $mn_dealer['phone'])); ?>" class="vf-m-phone-link">Hotline Minh Ngân: <?php echo esc_html($mn_dealer['phone']); ?></a>
             <a href="tel:1900232389" class="vf-m-phone-link">Tổng đài VinFast: 1900 23 23 89 (Nhánh 1)</a>
             <a href="mailto:support.vn@vinfastauto.com" class="vf-m-email-link">Email: support.vn@vinfastauto.com</a>
 

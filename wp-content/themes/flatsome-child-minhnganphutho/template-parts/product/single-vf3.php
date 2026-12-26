@@ -20,9 +20,27 @@ if (!did_action('get_header')) {
 }
 
 $uploads_url = content_url('/uploads/official_cars/vf3');
+$estimate_url = home_url('/du-toan-chi-phi/?model=vf3');
+$test_drive_url = home_url('/dang-ky-lai-thu/?model=vf%203');
+$vf_product_id = (int) ($vf_product_context['post_id'] ?? 0);
+$car_data = class_exists('VF_Vehicle_Repository') ? VF_Vehicle_Repository::get_car($vf_product_id) : null;
+$brochure_url = esc_url($car_data['brochure_url'] ?? '', ['http', 'https']);
+
+$vf_dyn_cfg = function_exists('vfvp_build_dynamic_product_config')
+    ? vfvp_build_dynamic_product_config($vf_product_id, [
+        'main_price_id'      => 'vf3DynamicPrice',
+        'subnav_price_id'    => 'subnav-price-display-vf3',
+        'battery_thue_label' => 'Thuê Pin Hàng Tháng',
+        'model_param'        => 'vf3',
+    ])
+    : ['variants' => [], 'has_battery_purchase' => false, 'default_variant_id' => '', 'default_battery' => 'thue', 'initial_price' => 'Liên hệ nhận báo giá', 'main_price_id' => 'vf3DynamicPrice', 'subnav_price_id' => 'subnav-price-display-vf3', 'model_param' => 'vf3'];
+$vf_tpl_ctx        = $vf_dyn_cfg;
+$start_price       = $vf_dyn_cfg['initial_price'];
+$vf2_initial_price = $vf_dyn_cfg['initial_price'];
+$vf5_initial_price = $vf_dyn_cfg['initial_price'];
+$vf6_initial_price = $vf_dyn_cfg['initial_price'];
 ?>
 
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.css" />
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/aos@2.3.4/dist/aos.css" />
 
 <style>
@@ -89,6 +107,7 @@ $uploads_url = content_url('/uploads/official_cars/vf3');
   .vf9-selected-color-label { font-size: 14px; font-weight: 600; color: #0F172A; margin-top: 8px; }
   .vf9-config-price-bar { margin-top: 28px; padding-top: 24px; border-top: 1px solid #E2E8F0; display: flex; align-items: center; justify-content: space-between; }
   .vf9-price-amount { font-size: 2.2rem; font-weight: 900; color: #2563EB; line-height: 1.1; }
+  .vf9-config-actions { display: flex; gap: 12px; }
 
   /* Buttons */
   .vf-btn { height: 44px; line-height: 44px; padding: 0 24px; font-size: 13px; font-weight: 700; letter-spacing: 0.5px; text-transform: uppercase; border-radius: 4px; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; text-decoration: none; transition: all 0.2s ease; white-space: nowrap; border: none; }
@@ -145,16 +164,53 @@ $uploads_url = content_url('/uploads/official_cars/vf3');
   .vf9-specs-table td:first-child { width: 40%; color: #64748B; font-weight: 600; }
   .vf9-specs-table td:last-child { font-weight: 700; color: #0F172A; }
 
+  @media (max-width: 1100px) {
+    /* The shared desktop rules otherwise keep two columns and force one-line labels. */
+    #configurator .vf9-controls-panel { padding: clamp(16px, 4vw, 28px) !important; }
+    #configurator .vf9-controls-grid {
+      grid-template-columns: minmax(0, 1fr) !important;
+      gap: 24px !important;
+    }
+    #configurator .vf9-toggle-group { align-items: stretch !important; }
+    #configurator .vf9-toggle-btn,
+    #configurator .vf9-config-actions .vf-btn {
+      min-height: 44px !important;
+      height: auto !important;
+      line-height: 1.25 !important;
+      padding: 8px 6px !important;
+      text-align: center;
+      white-space: normal !important;
+    }
+    #configurator .vf9-toggle-btn.active {
+      background: #fff !important;
+      color: #2563EB !important;
+    }
+    #configurator .vf9-config-price-bar {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 16px;
+    }
+    #configurator .vf9-price-amount {
+      font-size: clamp(1.55rem, 6vw, 2.2rem);
+      overflow-wrap: anywhere;
+    }
+    #configurator .vf9-config-actions {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+  }
+
   @media (max-width: 992px) {
-    .vf9-controls-grid, .vf9-grid-3, .vf9-tech-grid, .vf9-privilege-banner { grid-template-columns: 1fr; }
-    .vf9-perf-stats-grid { grid-template-columns: 1fr 1fr; }
+    .vf9-grid-3, .vf9-tech-grid { grid-template-columns: 1fr; }
   }
 </style>
+<?php wp_print_styles('vf-vehicle-detail-responsive'); ?>
 
 <!-- Sticky Subnav Bar -->
-<div class="vf-subnav" id="vf3StickySubnav">
+<div class="vf-subnav vf-subnav-in-flow" id="vf3StickySubnav">
   <div class="vf-subnav-inner">
-    <div class="vf-subnav-title">VinFast VF 3</div>
+    <div class="vf-subnav-title"><?php echo esc_html($vf_product_context['name'] ?? 'VinFast VF 3'); ?></div>
     <ul class="vf-subnav-links">
       <li><a href="#tong-quan" class="active">Tổng quan</a></li>
       <li><a href="#ngoai-that">Ngoại thất</a></li>
@@ -166,16 +222,16 @@ $uploads_url = content_url('/uploads/official_cars/vf3');
     <div class="vf-subnav-actions">
       <div class="vf-subnav-price-wrap">
         <span class="vf-subnav-price-label" style="font-size:11px; color:#64748B;">Giá niêm yết từ</span>
-        <span class="vf-subnav-price-val" id="subnav-price-display-vf3">285.000.000 VNĐ</span>
+        <span class="vf-subnav-price-val" id="subnav-price-display-vf3"><?php echo esc_html($start_price); ?></span>
       </div>
-      <a href="<?php echo esc_url(home_url('/dat-coc-xe/?car=vf3')); ?>" class="vf-btn vf-btn-primary">ĐẶT CỌC NGAY</a>
+      <a href="<?php echo esc_url(home_url('/bao-gia-lan-banh/')); ?>" class="vf-btn vf-btn-primary" onclick="if(typeof vfOpenQuoteModal==='function'){vfOpenQuoteModal('VinFast VF 3');return false;}">NHẬN BÁO GIÁ</a>
     </div>
   </div>
 </div>
 
 <!-- 1. HERO BANNER CHÍNH HÃNG VF 3 -->
 <section class="vf9-hero" id="tong-quan">
-  <img src="<?php echo esc_url($uploads_url . '/vf3_41_vf3.jpg'); ?>" 
+  <img width="1920" height="900" loading="eager" fetchpriority="high" src="<?php echo esc_url(get_stylesheet_directory_uri() . '/assets/images/vinfast-cars/vf3-hero.webp'); ?>"
        alt="VinFast VF 3 Banner" 
        class="vf9-hero-bg"
        onerror="this.src='<?php echo esc_url($uploads_url . '/TRANG.png'); ?>'">
@@ -183,10 +239,10 @@ $uploads_url = content_url('/uploads/official_cars/vf3');
   <div class="vf9-hero-content" data-aos="fade-up">
     <span class="vf9-hero-badge">MINI E-SUV PHỐ THÔNG MINH</span>
     <h1 class="vf9-hero-title">ĐÔ THỊ NĂNG ĐỘNG<br>PHONG CÁCH CÁ TÍNH</h1>
-    <p class="vf9-hero-desc">VinFast VF 3 là mẫu xe điện Mini SUV quốc dân sở hữu thiết kế vuông vức cá tính, khoảng sáng gầm 191 mm vượt trội cùng khả năng di chuyển linh hoạt trên mọi cung đường đô thị.</p>
-    <div style="display: flex; gap: 16px;">
+    <p class="vf9-hero-desc">VinFast VF 3 là mẫu SUV điện cỡ nhỏ 4 chỗ với thiết kế vuông vức, khoảng sáng gầm 175 mm và bán kính quay đầu khoảng 4,5 m.</p>
+    <div class="vf9-hero-actions">
       <a href="#configurator" class="vf-btn vf-btn-primary">TÙY CHỈNH CẤU HÌNH XE</a>
-      <a href="<?php echo esc_url(home_url('/mua-xe-tra-gop/')); ?>" class="vf-btn vf-btn-outline" style="color:#fff; border-color:#fff;">DỰ TOÁN TRẢ GÓP</a>
+      <a href="<?php echo esc_url($estimate_url); ?>" class="vf-btn vf-btn-outline" style="color:#fff; border-color:#fff;">DỰ TOÁN TRẢ GÓP</a>
     </div>
   </div>
 </section>
@@ -202,7 +258,7 @@ $uploads_url = content_url('/uploads/official_cars/vf3');
 
     <!-- Canvas Xe Studio VF 3 -->
     <div class="vf9-stage-wrap">
-      <img id="vf3CarStageImg" 
+      <img loading="lazy" decoding="async" id="vf3CarStageImg"
            src="<?php echo esc_url($uploads_url . '/TRANG.png'); ?>" 
            alt="VinFast VF 3 Studio Render" 
            class="vf9-stage-car-img">
@@ -230,17 +286,7 @@ $uploads_url = content_url('/uploads/official_cars/vf3');
 
         <!-- Chọn Phiên Bản & Pin -->
         <div>
-          <div class="vf9-option-group-title">Chọn phiên bản trang bị:</div>
-          <div class="vf9-toggle-group" style="margin-bottom: 16px;">
-            <button class="vf9-toggle-btn active" onclick="setVF3Version('eco', this)">Phiên bản Tiêu Chuẩn</button>
-            <button class="vf9-toggle-btn" onclick="setVF3Version('plus', this)">Phiên bản Nâng Cao</button>
-          </div>
-
-          <div class="vf9-option-group-title">Hình thức sở hữu Pin:</div>
-          <div class="vf9-toggle-group">
-            <button class="vf9-toggle-btn active" onclick="setVF3Battery('thue', this)">Thuê Pin Hàng Tháng</button>
-            <button class="vf9-toggle-btn" onclick="setVF3Battery('mua', this)">Mua Đứt Pin</button>
-          </div>
+          <?php if (function_exists('vfvp_render_dynamic_variant_controls')) { vfvp_render_dynamic_variant_controls($vf_dyn_cfg); } ?>
         </div>
 
       </div>
@@ -249,12 +295,11 @@ $uploads_url = content_url('/uploads/official_cars/vf3');
       <div class="vf9-config-price-bar">
         <div>
           <div class="vf9-sec-label" style="margin: 0;">Giá niêm yết xe (Đã bao gồm VAT):</div>
-          <div class="vf9-price-amount" id="vf3DynamicPrice">285.000.000 VNĐ</div>
-          <div style="font-size: 12px; color: #64748B;">*Ưu đãi hỗ trợ chi phí chuyển đổi xe xăng sang xe điện VinFast chính hãng</div>
+          <div class="vf9-price-amount" id="vf3DynamicPrice"><?php echo esc_html($start_price); ?></div>
         </div>
-        <div style="display: flex; gap: 12px;">
-          <a href="<?php echo esc_url(home_url('/mua-xe-tra-gop/')); ?>" class="vf-btn vf-btn-outline">DỰ TOÁN CHI PHÍ</a>
-          <button type="button" class="vf-btn vf-btn-primary" onclick="goToDepositPage('vf3')">ĐẶT CỌC ONLINE</button>
+        <div class="vf9-config-actions">
+          <a href="<?php echo esc_url($estimate_url); ?>" class="vf-btn vf-btn-outline">DỰ TOÁN CHI PHÍ</a>
+          <button type="button" class="vf-btn vf-btn-primary" onclick="if(typeof vfOpenQuoteModal==='function'){vfOpenQuoteModal('VinFast VF 3');}else{window.location.href='<?php echo esc_url(home_url('/bao-gia-lan-banh/')); ?>';}">NHẬN BÁO GIÁ</button>
         </div>
       </div>
 
@@ -273,7 +318,7 @@ $uploads_url = content_url('/uploads/official_cars/vf3');
 
     <div class="vf9-grid-3">
       <div class="vf9-card" data-aos="fade-up">
-        <img src="<?php echo esc_url($uploads_url . '/51_VF3_Rear_34_Driver_Side_Wheel_Cover1.png'); ?>" 
+        <img loading="lazy" decoding="async" src="<?php echo esc_url($uploads_url . '/51_VF3_Rear_34_Driver_Side_Wheel_Cover1.png'); ?>"
              alt="Dáng vẻ SUV VF 3" 
              class="vf9-card-img"
              onerror="this.src='<?php echo esc_url($uploads_url . '/TRANG.png'); ?>'">
@@ -284,7 +329,7 @@ $uploads_url = content_url('/uploads/official_cars/vf3');
       </div>
 
       <div class="vf9-card" data-aos="fade-up" data-aos-delay="100">
-        <img src="<?php echo esc_url($uploads_url . '/cutout_vf3.png'); ?>" 
+        <img loading="lazy" decoding="async" src="<?php echo esc_url($uploads_url . '/cutout_vf3.png'); ?>"
              alt="Cánh chim mạ chrome VF 3" 
              class="vf9-card-img"
              onerror="this.src='<?php echo esc_url($uploads_url . '/TRANG.png'); ?>'">
@@ -295,13 +340,13 @@ $uploads_url = content_url('/uploads/official_cars/vf3');
       </div>
 
       <div class="vf9-card" data-aos="fade-up" data-aos-delay="200">
-        <img src="<?php echo esc_url($uploads_url . '/51_VF3_Rear_34_Driver_Side_Wheel_Cover1.png'); ?>" 
+        <img loading="lazy" decoding="async" src="<?php echo esc_url($uploads_url . '/51_VF3_Rear_34_Driver_Side_Wheel_Cover1.png'); ?>"
              alt="Mâm 16 inch VF 3" 
              class="vf9-card-img"
              onerror="this.src='<?php echo esc_url($uploads_url . '/TRANG.png'); ?>'">
         <div class="vf9-card-body">
           <h3 class="vf9-card-title">Bộ La-Zăng 16 Inch Vượt Địa Hình</h3>
-          <p class="vf9-card-desc">Mâm hợp kim 16-inch kích thước lớn kết hợp khoảng sáng gầm 191 mm giúp xe leo lề và lội nước an tâm.</p>
+          <p class="vf9-card-desc">La-zăng 16 inch kết hợp với khoảng sáng gầm 175 mm.</p>
         </div>
       </div>
     </div>
@@ -319,14 +364,14 @@ $uploads_url = content_url('/uploads/official_cars/vf3');
 
     <!-- Interior Hero Photo -->
     <div class="vf9-interior-hero" data-aos="fade-up">
-      <img src="<?php echo esc_url($uploads_url . '/49_VF3_Interior_Hero.jpg'); ?>" 
+      <img loading="lazy" decoding="async" src="<?php echo esc_url($uploads_url . '/49_VF3_Interior_Hero.jpg'); ?>"
            alt="Nội thất khoang lái VinFast VF 3" 
            class="vf9-interior-hero-img"
            onerror="this.src='<?php echo esc_url($uploads_url . '/TRANG.png'); ?>'">
       <div class="vf9-interior-overlay">
         <div>
           <h3 style="font-size: 2rem; font-weight: 900; margin-bottom: 12px;">Màn Hình Cảm Ứng 10 Inch & Cần Số Vô Lăng</h3>
-          <p style="max-width: 640px;">Bảng điều khiển trung tâm tối giản sang trọng với màn hình giải trí đa thông tin kết nối Apple CarPlay & Android Auto.</p>
+          <p style="max-width: 640px;">Bảng điều khiển trung tâm tích hợp màn hình cảm ứng 10 inch.</p>
         </div>
       </div>
     </div>
@@ -334,7 +379,7 @@ $uploads_url = content_url('/uploads/official_cars/vf3');
     <!-- 3 Interior Detail Cards -->
     <div class="vf9-grid-3" style="margin-top: 36px;">
       <div class="vf9-card" data-aos="fade-up">
-        <img src="<?php echo esc_url($uploads_url . '/noi-that-1.webp'); ?>" 
+        <img loading="lazy" decoding="async" src="<?php echo esc_url($uploads_url . '/noi-that-1.webp'); ?>"
              alt="Màn hình trung tâm VF 3" 
              class="vf9-card-img"
              onerror="this.src='<?php echo esc_url($uploads_url . '/TRANG.png'); ?>'">
@@ -345,7 +390,7 @@ $uploads_url = content_url('/uploads/official_cars/vf3');
       </div>
 
       <div class="vf9-card" data-aos="fade-up" data-aos-delay="100">
-        <img src="<?php echo esc_url($uploads_url . '/noi-that-4.jpg'); ?>" 
+        <img loading="lazy" decoding="async" src="<?php echo esc_url($uploads_url . '/noi-that-4.jpg'); ?>"
              alt="Ghế bọc da VF 3" 
              class="vf9-card-img"
              onerror="this.src='<?php echo esc_url($uploads_url . '/TRANG.png'); ?>'">
@@ -356,7 +401,7 @@ $uploads_url = content_url('/uploads/official_cars/vf3');
       </div>
 
       <div class="vf9-card" data-aos="fade-up" data-aos-delay="200">
-        <img src="<?php echo esc_url($uploads_url . '/noi-that-5.jpg'); ?>" 
+        <img loading="lazy" decoding="async" src="<?php echo esc_url($uploads_url . '/noi-that-5.jpg'); ?>"
              alt="Cần số vô lăng VF 3" 
              class="vf9-card-img"
              onerror="this.src='<?php echo esc_url($uploads_url . '/TRANG.png'); ?>'">
@@ -374,22 +419,22 @@ $uploads_url = content_url('/uploads/official_cars/vf3');
   <div class="container">
     <div class="vf9-sec-head" data-aos="fade-up">
       <span class="vf9-sec-label">Sức mạnh động cơ điện</span>
-      <h2 class="vf9-sec-title">Vận Hành Linh Hoạt — Tầm Bay 210 KM</h2>
-      <p class="vf9-sec-desc">Động cơ điện RWD cầu sau bứt tốc mượt mà, giúp di chuyển năng động với chi phí sạc điện cực rẻ.</p>
+      <h2 class="vf9-sec-title">Vận hành trong đô thị</h2>
+      <p class="vf9-sec-desc">Động cơ điện dẫn động cầu sau với mô-men xoắn cực đại 110 Nm.</p>
     </div>
 
     <!-- Stats Box -->
     <div class="vf9-perf-stats-grid" data-aos="zoom-in">
       <div class="vf9-stat-box">
-        <div class="vf9-stat-val">43</div>
-        <div class="vf9-stat-lbl">Mã Lực (HP)</div>
+        <div class="vf9-stat-val">30</div>
+        <div class="vf9-stat-lbl">Công suất tối đa (kW)</div>
       </div>
       <div class="vf9-stat-box">
-        <div class="vf9-stat-val">210</div>
-        <div class="vf9-stat-lbl">Tầm Hoạt Động (KM)</div>
+        <div class="vf9-stat-val">215</div>
+        <div class="vf9-stat-lbl">Quãng đường (km, NEDC)</div>
       </div>
       <div class="vf9-stat-box">
-        <div class="vf9-stat-val">18.6</div>
+        <div class="vf9-stat-val">18,64</div>
         <div class="vf9-stat-lbl">Dung Lượng Pin (kWh)</div>
       </div>
       <div class="vf9-stat-box">
@@ -401,17 +446,17 @@ $uploads_url = content_url('/uploads/official_cars/vf3');
     <!-- Charging Solutions Grid -->
     <div class="vf9-grid-3" style="margin-top: 48px;">
       <div class="vf9-card" data-aos="fade-up">
-        <img src="<?php echo esc_url($uploads_url . '/vf9_80_cs-charging-station.webp'); ?>" 
+        <img loading="lazy" decoding="async" src="<?php echo esc_url($uploads_url . '/vf9_80_cs-charging-station.webp'); ?>"
              alt="Trạm sạc V-GREEN VF 3" 
              class="vf9-card-img">
         <div class="vf9-card-body">
           <h3 class="vf9-card-title">Mạng Lưới Trạm Sạc V-GREEN</h3>
-          <p class="vf9-card-desc">Hệ thống trạm sạc phủ rộng 63 tỉnh thành, sạc nhanh DC từ 10% lên 70% chỉ trong 36 phút.</p>
+          <p class="vf9-card-desc">Sạc nhanh DC với công suất tối đa 24 kW. VinFast công bố khoảng 36 phút từ 10% lên 70% pin.</p>
         </div>
       </div>
 
       <div class="vf9-card" data-aos="fade-up" data-aos-delay="100">
-        <img src="<?php echo esc_url($uploads_url . '/vf9_81_cs-home-charger.webp'); ?>" 
+        <img loading="lazy" decoding="async" src="<?php echo esc_url($uploads_url . '/vf9_81_cs-home-charger.webp'); ?>"
              alt="Bộ sạc gia đình VF 3" 
              class="vf9-card-img">
         <div class="vf9-card-body">
@@ -421,12 +466,12 @@ $uploads_url = content_url('/uploads/official_cars/vf3');
       </div>
 
       <div class="vf9-card" data-aos="fade-up" data-aos-delay="200">
-        <img src="<?php echo esc_url($uploads_url . '/quang-duong.jpg'); ?>" 
+        <img loading="lazy" decoding="async" src="<?php echo esc_url($uploads_url . '/quang-duong.jpg'); ?>"
              alt="Giải pháp thuê pin VF 3" 
              class="vf9-card-img">
         <div class="vf9-card-body">
-          <h3 class="vf9-card-title">Chi Phí Sử Dụng Siêu Tiết Kiệm</h3>
-          <p class="vf9-card-desc">Chi phí sạc điện và vận hành hàng tháng rẻ hơn xe máy tay ga, bảo hành xe 7 năm hoặc 160.000 km.</p>
+          <h3 class="vf9-card-title">Phanh tái sinh</h3>
+          <p class="vf9-card-desc">Hệ thống thu hồi một phần năng lượng khi giảm tốc để nạp lại pin.</p>
         </div>
       </div>
     </div>
@@ -439,24 +484,24 @@ $uploads_url = content_url('/uploads/official_cars/vf3');
   <div class="container">
     <div class="vf9-sec-head" data-aos="fade-up">
       <span class="vf9-sec-label">An toàn tiêu chuẩn đô thị</span>
-      <h2 class="vf9-sec-title">An Toàn Tin Cậy — Trợ Lý Tiếng Việt ViVi</h2>
-      <p class="vf9-sec-desc">Trang bị phanh ABS, EBD, trợ lực phanh khẩn cấp cùng trợ lý ảo thông minh điều khiển giọng nói 3 miền.</p>
+      <h2 class="vf9-sec-title">Trang bị an toàn VF 3</h2>
+      <p class="vf9-sec-desc">VinFast công bố 1 túi khí, phanh ABS, hỗ trợ khởi hành ngang dốc và cảm biến đỗ xe phía sau.</p>
     </div>
 
     <div class="vf9-tech-grid" data-aos="fade-up">
       <div class="vf9-tech-item">
         <div class="vf9-tech-icon">🛡️</div>
         <div>
-          <h4 style="font-size: 1.1rem; font-weight: 800; margin-bottom: 6px;">Hệ Thống Phanh Chống Bó Cứng ABS & EBD</h4>
-          <p style="font-size: 14px; color: #64748B;">Giúp tài xế làm chủ tay lái và duy trì hướng di chuyển khi phanh gấp trên đường trượt.</p>
+          <h4 style="font-size: 1.1rem; font-weight: 800; margin-bottom: 6px;">Chống bó cứng phanh (ABS)</h4>
+          <p style="font-size: 14px; color: #64748B;">Hạn chế hiện tượng bánh xe bị khóa khi phanh gấp.</p>
         </div>
       </div>
 
       <div class="vf9-tech-item">
         <div class="vf9-tech-icon">🚗</div>
         <div>
-          <h4 style="font-size: 1.1rem; font-weight: 800; margin-bottom: 6px;">Hệ Thống Cân Bằng Điện Tử (ESC)</h4>
-          <p style="font-size: 14px; color: #64748B;">Tự động can thiệp phanh trên từng bánh xe để chống lật và mất lái khi vào cua gấp.</p>
+          <h4 style="font-size: 1.1rem; font-weight: 800; margin-bottom: 6px;">Hỗ trợ khởi hành ngang dốc (HSA)</h4>
+          <p style="font-size: 14px; color: #64748B;">Hỗ trợ giữ xe trong lúc người lái chuyển từ bàn đạp phanh sang bàn đạp ga.</p>
         </div>
       </div>
 
@@ -469,10 +514,10 @@ $uploads_url = content_url('/uploads/official_cars/vf3');
       </div>
 
       <div class="vf9-tech-item">
-        <div class="vf9-tech-icon">🗣️</div>
+        <div class="vf9-tech-icon">🛡️</div>
         <div>
-          <h4 style="font-size: 1.1rem; font-weight: 800; margin-bottom: 6px;">Trợ Lý Ảo Tiếng Việt 3 Miền (ViVi Assistant)</h4>
-          <p style="font-size: 14px; color: #64748B;">Lắng nghe và thực hiện câu lệnh bằng giọng nói Bắc - Trung - Nam tự nhiên mượt mà.</p>
+          <h4 style="font-size: 1.1rem; font-weight: 800; margin-bottom: 6px;">Túi khí</h4>
+          <p style="font-size: 14px; color: #64748B;">Trang bị 1 túi khí theo công bố của VinFast.</p>
         </div>
       </div>
     </div>
@@ -481,12 +526,12 @@ $uploads_url = content_url('/uploads/official_cars/vf3');
     <div class="vf9-privilege-banner" data-aos="fade-up">
       <div>
         <span style="font-size: 12px; font-weight: 800; letter-spacing: 2px; text-transform: uppercase; color: #60a5fa;">Đặc quyền sở hữu xe VinFast VF 3</span>
-        <h3 style="font-size: 2.2rem; font-weight: 900; margin-top: 8px;">Bảo Hành Chính Hãng 7 Năm</h3>
+        <h3 class="vf9-privilege-title">Bảo Hành Chính Hãng 7 Năm</h3>
         <p style="color: rgba(255,255,255,0.8); margin-top: 12px; font-size: 15px;">VinFast cam kết chất lượng vượt trội với chính sách bảo hành 7 năm hoặc 160.000 km, cùng dịch vụ cứu hộ 24/7 toàn quốc.</p>
       </div>
       <div>
         <ul class="vf9-privilege-list">
-          <li>Bảo hành chính hãng 7 năm cho xe và Pin</li>
+          <li>Pin cao áp mua theo xe mới: 8 năm hoặc 160.000 km theo điều kiện bảo hành</li>
           <li>Dịch vụ Cứu hộ 24/7 miễn phí toàn quốc</li>
           <li>Sửa chữa lưu động Mobile Service tận nơi</li>
           <li>Mạng lưới trạm sạc phủ rộng 63 tỉnh thành</li>
@@ -502,70 +547,49 @@ $uploads_url = content_url('/uploads/official_cars/vf3');
   <div class="container">
     <div class="vf9-sec-head" data-aos="fade-up">
       <span class="vf9-sec-label">Thông số chi tiết</span>
-      <h2 class="vf9-sec-title">Thông Số Kỹ Thuật VinFast VF 3</h2>
+      <h2 class="vf9-sec-title">Thông Số Kỹ Thuật <span class="vf9-specs-model">VinFast VF 3</span></h2>
     </div>
 
     <div class="vf9-specs-tabs-nav">
-      <button class="vf9-spec-tab-btn active" onclick="switchVF3SpecTab('kich-thuoc', this)">Kích Thước & Động Cơ</button>
-      <button class="vf9-spec-tab-btn" onclick="switchVF3SpecTab('pin-sac', this)">Pin & Trạm Sạc</button>
+      <button type="button" class="vf9-spec-tab-btn active" aria-pressed="true" aria-controls="vf3SpecTabKichThuoc" onclick="switchVF3SpecTab('kich-thuoc', this)">Kích Thước & Động Cơ</button>
+      <button type="button" class="vf9-spec-tab-btn" aria-pressed="false" aria-controls="vf3SpecTabPinSac" onclick="switchVF3SpecTab('pin-sac', this)">Pin & Trạm Sạc</button>
     </div>
 
     <div class="vf9-specs-table-wrap" data-aos="fade-up">
       <table class="vf9-specs-table" id="vf3SpecTabKichThuoc">
-        <tr><td>Dài x Rộng x Cao (mm)</td><td>3.190 x 1.679 x 1.622</td></tr>
+        <tr><td>Dài × Rộng × Cao (mm)</td><td>3.190 × 1.679 × 1.652</td></tr>
         <tr><td>Chiều dài cơ sở (mm)</td><td>2.075 mm</td></tr>
-        <tr><td>Khoảng sáng gầm xe (mm)</td><td>191 mm</td></tr>
+        <tr><td>Khoảng sáng gầm xe (mm)</td><td>175 mm</td></tr>
         <tr><td>Số chỗ ngồi</td><td>4 chỗ</td></tr>
         <tr><td>Động cơ điện</td><td>1 Motor (RWD Cầu sau)</td></tr>
-        <tr><td>Công suất tối đa</td><td>43 mã lực (32 kW)</td></tr>
+        <tr><td>Công suất tối đa</td><td>30 kW (khoảng 40 hp)</td></tr>
         <tr><td>Mô-men xoắn cực đại</td><td>110 Nm</td></tr>
       </table>
 
       <table class="vf9-specs-table" id="vf3SpecTabPinSac" style="display: none;">
-        <tr><td>Dung lượng pin khả dụng</td><td>18.64 kWh</td></tr>
-        <tr><td>Quãng đường di chuyển (NEDC)</td><td>210 km / 1 lần sạc đầy</td></tr>
-        <tr><td>Thời gian sạc nhanh (10-70%)</td><td>36 phút (Trạm sạc DC)</td></tr>
-        <tr><td>Bộ sạc di động theo xe</td><td>Portable AC 2.2 kW / 220V</td></tr>
-        <tr><td>Mạng lưới trạm sạc</td><td>V-GREEN phủ rộng 63 tỉnh thành Việt Nam</td></tr>
+        <tr><td>Dung lượng pin khả dụng</td><td>18,64 kWh</td></tr>
+        <tr><td>Quãng đường di chuyển (NEDC)</td><td>215 km mỗi lần sạc đầy</td></tr>
+        <tr><td>Thời gian sạc nhanh (10–70%)</td><td>Khoảng 36 phút</td></tr>
+        <tr><td>Công suất sạc nhanh DC tối đa</td><td>24 kW</td></tr>
       </table>
     </div>
-
+    <p style="margin: 16px auto; max-width: 1000px;">Quãng đường và thời gian sạc thực tế phụ thuộc điều kiện sử dụng. Xem <a href="https://vinfastauto.com/vn_vi/dat-coc-xe-dien-vf3">thông số do VinFast công bố</a>.</p>
+    <div class="vf9-config-actions" style="flex-wrap: wrap; justify-content: center; margin-top: 24px;">
+      <a href="<?php echo esc_url($estimate_url); ?>" class="vf-btn vf-btn-outline">Dự toán lăn bánh</a>
+      <a href="<?php echo esc_url($test_drive_url); ?>" class="vf-btn vf-btn-primary">Đăng ký lái thử</a>
+      <?php if ($brochure_url !== '') : ?>
+        <a href="<?php echo $brochure_url; ?>" class="vf-btn vf-btn-outline">Tải brochure PDF</a>
+      <?php endif; ?>
+    </div>
   </div>
 </section>
 
 <!-- Scripts cho VF 3 Template -->
-<script src="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/aos@2.3.4/dist/aos.js"></script>
 <script>
-  AOS.init({ duration: 800, once: true });
+  if (window.AOS) AOS.init({ duration: 800, once: true });
 
-  const vf3Prices = {
-    eco:  { thue: '285.000.000 VNĐ', mua: '322.000.000 VNĐ' },
-    plus: { thue: '296.000.000 VNĐ', mua: '342.000.000 VNĐ' }
-  };
-
-  let currentVF3Version = 'eco';
-  let currentVF3Battery = 'thue';
-
-  function updateVF3Price() {
-    const priceText = vf3Prices[currentVF3Version][currentVF3Battery];
-    document.getElementById('vf3DynamicPrice').textContent = priceText;
-    document.getElementById('subnav-price-display-vf3').textContent = priceText;
-  }
-
-  function setVF3Version(ver, btn) {
-    currentVF3Version = ver;
-    btn.parentNode.querySelectorAll('.vf9-toggle-btn').forEach(b => b.classList.remove('active'));
-    btn.classList.add('active');
-    updateVF3Price();
-  }
-
-  function setVF3Battery(bat, btn) {
-    currentVF3Battery = bat;
-    btn.parentNode.querySelectorAll('.vf9-toggle-btn').forEach(b => b.classList.remove('active'));
-    btn.classList.add('active');
-    updateVF3Price();
-  }
+  // Giá & phiên bản được điều khiển động bởi vfvp_render_dynamic_variant_controls()
 
   // Đổi màu xe VF 3 Real-time Cutouts
   document.querySelectorAll('.vf9-color-dot').forEach(dot => {
@@ -587,34 +611,14 @@ $uploads_url = content_url('/uploads/official_cars/vf3');
     });
   });
 
-  // Sticky Subnav Scroll
-  window.addEventListener('scroll', function() {
-    const subnav = document.getElementById('vf3StickySubnav');
-    if (window.scrollY > 100) {
-      subnav.classList.add('active');
-      document.body.classList.add('vf-hide-main-header');
-      var _hdr = document.getElementById('header');
-      var _hdrW = document.querySelector('.header-wrapper');
-      var _hdrM = document.querySelector('.header-main');
-      if (_hdr) _hdr.style.setProperty('display', 'none', 'important');
-      if (_hdrW) _hdrW.style.setProperty('display', 'none', 'important');
-      if (_hdrM) _hdrM.style.setProperty('display', 'none', 'important');
-    } else {
-      subnav.classList.remove('active');
-      document.body.classList.remove('vf-hide-main-header');
-      var _hdr = document.getElementById('header');
-      var _hdrW = document.querySelector('.header-wrapper');
-      var _hdrM = document.querySelector('.header-main');
-      if (_hdr) _hdr.style.removeProperty('display');
-      if (_hdrW) _hdrW.style.removeProperty('display');
-      if (_hdrM) _hdrM.style.removeProperty('display');
-    }
-  });
 
   // Tabs Thông số VF 3
   function switchVF3SpecTab(tabKey, btn) {
-    document.querySelectorAll('.vf9-spec-tab-btn').forEach(b => b.classList.remove('active'));
-    btn.classList.add('active');
+    btn.parentElement.querySelectorAll('.vf9-spec-tab-btn').forEach(button => {
+      const selected = button === btn;
+      button.classList.toggle('active', selected);
+      button.setAttribute('aria-pressed', String(selected));
+    });
 
     document.getElementById('vf3SpecTabKichThuoc').style.display = 'none';
     document.getElementById('vf3SpecTabPinSac').style.display = 'none';
@@ -629,7 +633,8 @@ $uploads_url = content_url('/uploads/official_cars/vf3');
     if (colorEl) {
       color = colorEl.textContent.replace(/^[^:]*:\s*/, '').trim();
     }
-    var url = '<?php echo esc_url(home_url('/dat-coc-xe/')); ?>?car=' + encodeURIComponent(slug);
+    if (typeof vfOpenQuoteModal === 'function') { vfOpenQuoteModal('VinFast VF 3'); return; }
+    var url = '<?php echo esc_url(home_url('/bao-gia-lan-banh/')); ?>?car=' + encodeURIComponent(slug);
     if (color) url += '&color=' + encodeURIComponent(color);
     window.location.href = url;
   }

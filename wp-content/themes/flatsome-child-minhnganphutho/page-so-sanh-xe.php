@@ -6,32 +6,17 @@
 defined('ABSPATH') || exit;
 get_header();
 
-// Lấy danh sách toàn bộ xe car_model
-$car_posts = get_posts([
-    'post_type'      => 'car_model',
-    'posts_per_page' => -1,
-    'post_status'    => 'publish',
-    'orderby'        => 'menu_order',
-    'order'          => 'ASC',
-]);
+$dealer = require __DIR__ . '/inc/dealer-profile.php';
+$catalogue = class_exists('VF_Vehicle_Repository') ? VF_Vehicle_Repository::get_all_cars() : [];
+$vf7_summary = $catalogue['vinfast-vf-7']['specs_summary'] ?? [];
 
-// Chuẩn hóa dữ liệu thông số kỹ thuật chính hãng 15 mẫu xe ô tô điện VinFast
-$official_img_base = wp_make_link_relative(content_url('/uploads/official_cars/common/'));
-if (substr($official_img_base, -1) !== '/') {
-    $official_img_base .= '/';
-}
-
-$cars_db = [
+// Preserve reference specs for older models while those fields are moved into Products.
+$reference_specs = [
     'vf2' => [
-        'id' => 'vf2',
-        'name' => 'VinFast VF 2',
-        'segment' => 'Xe đô thị 2 chỗ',
-        'image' => $official_img_base . 'official_vf2.png',
-        'price_text' => 'Liên hệ',
         'lease_text' => 'Đang cập nhật',
         'deposit' => '–',
         'warranty' => '7 năm / 160.000 km',
-        'seats' => '2 chỗ',
+        'seats' => $catalogue['vinfast-vf-2']['specs_summary']['seats'] ?? '—',
         'dimensions' => '3.190 x 1.490 x 1.620 mm',
         'wheelbase' => '2.065 mm',
         'ground_clearance' => '160 mm',
@@ -45,7 +30,7 @@ $cars_db = [
         'max_speed' => '100 km/h',
         'battery_type' => 'LFP',
         'battery_capacity' => '18.6 kWh',
-        'range' => '210 km (NEDC)',
+        'range' => $catalogue['vinfast-vf-2']['specs_summary']['range'] ?? '—',
         'ac_charging' => '3.3 kW',
         'dc_fast_charge' => '30 phút (10 - 70%)',
         'wheels' => '14 inch',
@@ -61,11 +46,6 @@ $cars_db = [
         'lka' => 'Không có',
     ],
     'vf3' => [
-        'id' => 'vf3',
-        'name' => 'VinFast VF 3',
-        'segment' => 'Mini eSUV đô thị',
-        'image' => $official_img_base . 'official_vf3.webp',
-        'price_text' => '240.000.000 VNĐ (Thuê pin)',
         'lease_text' => 'Từ 1.100.000 VNĐ / tháng',
         'deposit' => '7.000.000 VNĐ',
         'warranty' => '7 năm / 160.000 km',
@@ -99,11 +79,6 @@ $cars_db = [
         'lka' => 'Không có',
     ],
     'vf5' => [
-        'id' => 'vf5',
-        'name' => 'VinFast VF 5 Plus',
-        'segment' => 'A-eSUV gầm cao',
-        'image' => $official_img_base . 'official_vf5.webp',
-        'price_text' => '468.000.000 VNĐ (Thuê pin)',
         'lease_text' => 'Từ 1.400.000 VNĐ / tháng',
         'deposit' => '15.000.000 VNĐ',
         'warranty' => '7 năm / 160.000 km',
@@ -137,11 +112,6 @@ $cars_db = [
         'lka' => 'Có (Cảnh báo chệch làn)',
     ],
     'vf6' => [
-        'id' => 'vf6',
-        'name' => 'VinFast VF 6',
-        'segment' => 'B-eSUV thời thượng',
-        'image' => $official_img_base . 'official_vf6.webp',
-        'price_text' => '675.000.000 VNĐ (S/Plus)',
         'lease_text' => 'Từ 1.700.000 VNĐ / tháng',
         'deposit' => '25.000.000 VNĐ',
         'warranty' => '7 năm / 160.000 km',
@@ -175,37 +145,33 @@ $cars_db = [
         'lka' => 'Có (Giữ làn tự động LKA)',
     ],
     'vf7' => [
-        'id' => 'vf7',
-        'name' => 'VinFast VF 7',
-        'segment' => 'C-eSUV Đột phá đam mê',
-        'image' => $official_img_base . 'official_vf7.webp',
-        'price_text' => '850.000.000 VNĐ (Base/Plus)',
         'lease_text' => 'Từ 2.000.000 VNĐ / tháng',
         'deposit' => '41.000.000 VNĐ',
         'warranty' => '10 năm / 200.000 km',
-        'seats' => '5 chỗ',
+        'seats' => $vf7_summary['seats'] ?? '—',
         'dimensions' => '4.545 x 1.890 x 1.635 mm',
         'wheelbase' => '2.840 mm',
         'ground_clearance' => '190 mm',
         'weight' => '1.950 - 2.100 kg',
         'turning_radius' => '5.6 m',
         'motor_type' => 'Đơn / Đôi (2 Động cơ điện)',
-        'power' => '130 - 260 kW (174 - 349 hp)',
+        'power' => $vf7_summary['power'] ?? '—',
         'torque' => '250 - 500 Nm',
         'drivetrain' => 'FWD / 2 Cầu toàn thời gian (AWD)',
         'accel' => '5.8 giây (0 - 100 km/h)',
         'max_speed' => '175 km/h',
         'battery_type' => 'NMC / LFP',
-        'battery_capacity' => '75.3 kWh',
-        'range' => '431 - 496 km (WLTP)',
-        'ac_charging' => '11 kW',
-        'dc_fast_charge' => '24 phút (10 - 70%)',
+        'battery_capacity' => $vf7_summary['usable_battery'] ?? '—',
+        'range' => $vf7_summary['range'] ?? '—',
+        'ac_charging' => $vf7_summary['ac_charging'] ?? '—',
+        'dc_charging' => $vf7_summary['dc_charging'] ?? '',
+        'dc_fast_charge' => $vf7_summary['charging'] ?? '—',
         'wheels' => '20 inch thể thao',
         'headlights' => 'Full LED Matrix chiếu sáng',
         'screen' => '12.9 inch nghiêng người lái',
         'ac_system' => 'Tự động 2 vùng độc lập',
         'sunroof' => 'Cửa sổ trời toàn cảnh Kính trần',
-        'airbags' => '8 túi khí',
+        'airbags' => '4 (Eco) / 7 (Plus, Plus AWD)',
         'voice_assistant' => 'Có (Trợ lý VinFast AI)',
         'tja' => 'Có (Hỗ trợ di chuyển ùn tắc)',
         'hwa' => 'Có (Lái bán tự động cao tốc)',
@@ -213,11 +179,6 @@ $cars_db = [
         'lka' => 'Có (Hỗ trợ giữ làn LKA)',
     ],
     'vf8' => [
-        'id' => 'vf8',
-        'name' => 'VinFast VF 8',
-        'segment' => 'D-eSUV Đẳng cấp toàn cầu',
-        'image' => $official_img_base . 'official_vf8.webp',
-        'price_text' => '1.090.000.000 VNĐ (Eco/Plus)',
         'lease_text' => 'Từ 2.300.000 VNĐ / tháng',
         'deposit' => '41.000.000 VNĐ',
         'warranty' => '10 năm / 200.000 km',
@@ -251,11 +212,6 @@ $cars_db = [
         'lka' => 'Có (Hỗ trợ giữ làn LKA)',
     ],
     'vf8_allnew' => [
-        'id' => 'vf8_allnew',
-        'name' => 'VF 8 The All New',
-        'segment' => 'D-eSUV Đột phá thế hệ mới',
-        'image' => $official_img_base . 'official_vf8_allnew.png',
-        'price_text' => '1.150.000.000 VNĐ',
         'lease_text' => 'Từ 2.300.000 VNĐ / tháng',
         'deposit' => '41.000.000 VNĐ',
         'warranty' => '10 năm / 200.000 km',
@@ -289,11 +245,6 @@ $cars_db = [
         'lka' => 'Có (Hỗ trợ giữ làn chủ động LKA)',
     ],
     'vf9' => [
-        'id' => 'vf9',
-        'name' => 'VinFast VF 9',
-        'segment' => 'E-eSUV Thương gia đỉnh cao',
-        'image' => $official_img_base . 'official_vf9.webp',
-        'price_text' => '1.566.000.000 VNĐ (Eco/Plus)',
         'lease_text' => 'Từ 3.200.000 VNĐ / tháng',
         'deposit' => '60.000.000 VNĐ',
         'warranty' => '10 năm / 200.000 km',
@@ -327,11 +278,6 @@ $cars_db = [
         'lka' => 'Có (LKA chủ động)',
     ],
     'limo' => [
-        'id' => 'limo',
-        'name' => 'Limo Green',
-        'segment' => 'Xe dịch vụ cao cấp',
-        'image' => $official_img_base . 'official_limo.png',
-        'price_text' => 'Liên hệ tư vấn',
         'lease_text' => 'Từ 2.100.000 VNĐ / tháng',
         'deposit' => '30.000.000 VNĐ',
         'warranty' => '5 năm / 150.000 km',
@@ -365,11 +311,6 @@ $cars_db = [
         'lka' => 'Có',
     ],
     'ecvan' => [
-        'id' => 'ecvan',
-        'name' => 'VinFast EC Van',
-        'segment' => 'Xe tải Van điện đô thị',
-        'image' => $official_img_base . 'official_ecvan.webp',
-        'price_text' => 'Liên hệ tư vấn',
         'lease_text' => 'Từ 2.100.000 VNĐ / tháng',
         'deposit' => '30.000.000 VNĐ',
         'warranty' => '5 năm / 150.000 km',
@@ -403,11 +344,6 @@ $cars_db = [
         'lka' => 'Không có',
     ],
     'vfwild' => [
-        'id' => 'vfwild',
-        'name' => 'VinFast VF Wild',
-        'segment' => 'Bán tải điện địa hình REEV',
-        'image' => $official_img_base . 'official_vfwild.webp',
-        'price_text' => '850.000.000 VNĐ (Dự kiến)',
         'lease_text' => 'Từ 2.500.000 VNĐ / tháng',
         'deposit' => '20.000.000 VNĐ',
         'warranty' => '6 năm / 150.000 km (Pin 8 năm)',
@@ -441,11 +377,6 @@ $cars_db = [
         'lka' => 'Có (Hỗ trợ giữ làn LKA)',
     ],
     'mpv7' => [
-        'id' => 'mpv7',
-        'name' => 'VinFast VF MPV 7',
-        'segment' => 'MPV điện 7 chỗ đa dụng',
-        'image' => $official_img_base . 'official_mpv7.webp',
-        'price_text' => '750.000.000 VNĐ (Eco/Plus)',
         'lease_text' => 'Từ 2.000.000 VNĐ / tháng',
         'deposit' => '25.000.000 VNĐ',
         'warranty' => '7 năm / 160.000 km',
@@ -479,11 +410,6 @@ $cars_db = [
         'lka' => 'Có',
     ],
     'minio' => [
-        'id' => 'minio',
-        'name' => 'Minio Green',
-        'segment' => 'Xe điện đô thị & Dịch vụ Mini',
-        'image' => $official_img_base . 'official_minio.webp',
-        'price_text' => '239.000.000 VNĐ (Thuê pin)',
         'lease_text' => 'Từ 1.100.000 VNĐ / tháng',
         'deposit' => '7.000.000 VNĐ',
         'warranty' => '7 năm / 160.000 km',
@@ -517,11 +443,6 @@ $cars_db = [
         'lka' => 'Không có',
     ],
     'herio' => [
-        'id' => 'herio',
-        'name' => 'Herio Green',
-        'segment' => 'Sedan điện dịch vụ thông minh',
-        'image' => $official_img_base . 'official_herio.png',
-        'price_text' => '490.000.000 VNĐ (Thuê pin)',
         'lease_text' => 'Từ 1.400.000 VNĐ / tháng',
         'deposit' => '15.000.000 VNĐ',
         'warranty' => '7 năm / 160.000 km',
@@ -555,11 +476,6 @@ $cars_db = [
         'lka' => 'Có',
     ],
     'nerio' => [
-        'id' => 'nerio',
-        'name' => 'Nerio Green',
-        'segment' => 'SUV điện dịch vụ cỡ vừa',
-        'image' => $official_img_base . 'official_nerio.webp',
-        'price_text' => '675.000.000 VNĐ (Thuê pin)',
         'lease_text' => 'Từ 1.700.000 VNĐ / tháng',
         'deposit' => '25.000.000 VNĐ',
         'warranty' => '7 năm / 160.000 km',
@@ -593,6 +509,76 @@ $cars_db = [
         'lka' => 'Có',
     ]
 ];
+
+$cars_db = [];
+$vf_spec_map = [
+    'seats'      => 'seats',
+    'dimensions' => 'dimensions',
+    'wheelbase'  => 'wheelbase',
+    'battery'    => 'battery_capacity',
+    'range'      => 'range',
+    'power'      => 'power',
+    'torque'     => 'torque',
+    'drive'      => 'drivetrain',
+    'charging'   => 'dc_fast_charge',
+    'wheels'     => 'wheels',
+];
+$vf_can_pub = method_exists('VF_Vehicle_Repository', 'can_publish_price');
+foreach ($catalogue as $slug => $car) {
+    if (($car['status'] ?? '') === 'BLOCKED') {
+        continue;
+    }
+    $key = $car['legacy_key'] ?? (empty($car['post_id']) ? $slug : 'product-' . $car['post_id']);
+    $offers = VF_Vehicle_Repository::get_public_price_options_for_car($car);
+    $db_specs = [];
+    foreach (($car['variants'] ?? []) as $vf_variant) {
+        if (!is_array($vf_variant) || !VF_Vehicle_Repository::is_variant_active($vf_variant)) {
+            continue;
+        }
+        if ($vf_can_pub && !VF_Vehicle_Repository::can_publish_price($vf_variant)) {
+            continue;
+        }
+        $vf_raw_specs = $vf_variant['specs'] ?? null;
+        if (!is_array($vf_raw_specs) || empty($vf_raw_specs)) {
+            continue;
+        }
+        foreach ($vf_spec_map as $db_field => $ui_field) {
+            if (isset($vf_raw_specs[$db_field]) && is_scalar($vf_raw_specs[$db_field])) {
+                $val = trim((string) $vf_raw_specs[$db_field]);
+                if ($val !== '') {
+                    $decoded = function_exists('wp_specialchars_decode')
+                        ? wp_specialchars_decode($val, ENT_QUOTES)
+                        : htmlspecialchars_decode($val, ENT_QUOTES);
+                    $db_specs[$ui_field] = esc_html($decoded);
+                }
+            }
+        }
+        if (!empty($db_specs)) {
+            break;
+        }
+    }
+    $cars_db[$key] = array_merge($reference_specs[$key] ?? [], $db_specs, [
+        'id' => $key,
+        'name' => esc_html($car['name']),
+        'segment' => esc_html($car['segment'] ?? ''),
+        'image' => esc_url($car['image'] ?? '', ['http', 'https']),
+        'price_details' => vfvp_comparison_prices_html($offers),
+        'price_text' => $offers
+            ? 'Từ ' . VF_Vehicle_Repository::format_price(min(array_column($offers, 'price')))
+            : 'Liên hệ nhận báo giá',
+    ]);
+}
+
+$available_keys = array_keys($cars_db);
+$first_car = isset($cars_db['vf5']) ? 'vf5' : ($available_keys[0] ?? '');
+$other_keys = array_values(array_diff($available_keys, [$first_car]));
+$second_car = in_array('vf6', $other_keys, true) ? 'vf6' : ($other_keys[0] ?? '');
+$quick_picks = [
+    ['vf3', 'vf5'], ['vf5', 'vf6'], ['vf6', 'vf7'], ['vf7', 'vf8'],
+    ['vf8', 'vf9'], ['vfwild', 'vf8'], ['vfwild', 'vf9'], ['mpv7', 'limo'],
+    ['vf5', 'vf6', 'vf7'],
+];
+
 ?>
 <style>
 /* ============================================================
@@ -697,6 +683,10 @@ $cars_db = [
 /* ============================================================
    CẤU HÌNH IN ẤN / XUẤT PDF CHUẨN MẪU BÁO GIÁ SO SÁNH VINFAST
    ============================================================ */
+.vf-compare-export-heading {
+  display: none;
+}
+
 @media print {
   /* 1. Ẩn tất cả các phần dư thừa không cần thiết khi in */
   #header,
@@ -709,18 +699,26 @@ $cars_db = [
   .vf-compare-filter-bar,
   .vf-quick-action-bar,
   .vf-quick-bar,
+  .sticky-mobile-bar,
   .vf-sticky-bar-mobile,
   .vf-sticky-bar,
   .vf-sticky-item,
   .vf-matrix-actions,
   #modal-laythu,
+  #menuFixed,
   .floating-sidebar,
+  .floating-hotline-zalo,
   .scroll-to-top,
+  .vf-compare-matrix-table .group-header-row img.emoji,
   .vf-btn {
     display: none !important;
   }
 
   /* 2. Tối ưu background và lề trang in */
+  html {
+    background: #fff !important;
+  }
+
   body, .container, .vf-compare-matrix-card, .table-responsive {
     background: #ffffff !important;
     padding: 0 !important;
@@ -732,18 +730,24 @@ $cars_db = [
     overflow: visible !important;
   }
 
-  /* 3. Thêm Header Tiêu đề Báo giá VinFast Tân Á Châu khi in */
-  .vf-compare-matrix-card::before {
-    content: "ĐẠI LÝ VINFAST TÂN Á CHÂU - BẢNG SO SÁNH CHI TIẾT DÒNG XE Ô TÔ ĐIỆN\A Hotline: 056 225 6256 | Địa chỉ: 191 Đường Hùng Vương, Phường Vĩnh Yên, Tỉnh Phú Thọ , Vinh Yen, Vietnam";
-    white-space: pre-wrap;
+  .vf-compare-export-heading {
     display: block;
     text-align: center;
-    font-size: 15px;
-    font-weight: 800;
-    color: #2563eb;
     margin-bottom: 20px;
     padding-bottom: 12px;
     border-bottom: 2px solid #2563eb;
+    break-after: avoid;
+  }
+
+  .vf-compare-export-heading h2 {
+    margin: 0 0 5px;
+    font-size: 15px;
+    color: #2563eb;
+  }
+
+  .vf-compare-export-heading p {
+    margin: 0;
+    font-size: 11px;
   }
 
   /* 4. Định dạng Bảng Ma trận So sánh vừa vặn trang in */
@@ -804,15 +808,14 @@ $cars_db = [
     <!-- NÚT SO SÁNH NHANH CẶP XE PHỔ BIẾN -->
     <div class="vf-compare-quick-presets">
       <span class="vf-preset-label">So sánh nhanh:</span>
-      <button class="vf-preset-btn" onclick="vfSetCompare('vf3', 'vf5', '')">VF 3 vs VF 5</button>
-      <button class="vf-preset-btn" onclick="vfSetCompare('vf5', 'vf6', '')">VF 5 vs VF 6</button>
-      <button class="vf-preset-btn" onclick="vfSetCompare('vf6', 'vf7', '')">VF 6 vs VF 7</button>
-      <button class="vf-preset-btn" onclick="vfSetCompare('vf7', 'vf8', '')">VF 7 vs VF 8</button>
-      <button class="vf-preset-btn" onclick="vfSetCompare('vf8', 'vf9', '')">VF 8 vs VF 9</button>
-      <button class="vf-preset-btn" onclick="vfSetCompare('vfwild', 'vf8', '')">VF Wild vs VF 8</button>
-      <button class="vf-preset-btn" onclick="vfSetCompare('vfwild', 'vf9', '')">VF Wild vs VF 9</button>
-      <button class="vf-preset-btn" onclick="vfSetCompare('mpv7', 'limo', '')">MPV 7 vs Limo</button>
-      <button class="vf-preset-btn" onclick="vfSetCompare('vf5', 'vf6', 'vf7')">VF 5 vs VF 6 vs VF 7</button>
+      <?php foreach ($quick_picks as $pick) :
+          if (array_diff($pick, $available_keys)) {
+              continue;
+          }
+          $labels = array_map(static fn($key) => preg_replace('/^VinFast\s+/iu', '', $cars_db[$key]['name']), $pick);
+          ?>
+          <button type="button" class="vf-preset-btn" onclick="vfSetCompare(...<?php echo esc_attr(wp_json_encode($pick)); ?>)"><?php echo esc_html(implode(' vs ', $labels)); ?></button>
+      <?php endforeach; ?>
     </div>
   </div>
 </div>
@@ -828,7 +831,7 @@ $cars_db = [
         <label for="car_select_1">Xe thứ nhất (Bắt buộc)</label>
         <select id="car_select_1" class="vf-select-car-dropdown" onchange="vfUpdateCompareMatrix()">
           <?php foreach ($cars_db as $key => $c): ?>
-            <option value="<?php echo esc_attr($key); ?>" <?php selected($key, 'vf5'); ?>><?php echo esc_html($c['name']); ?> (<?php echo esc_html($c['segment']); ?>)</option>
+            <option value="<?php echo esc_attr($key); ?>" <?php selected($key, $first_car); ?>><?php echo esc_html($c['name'] . ($c['segment'] !== '' ? ' (' . $c['segment'] . ')' : '')); ?></option>
           <?php endforeach; ?>
         </select>
         <div class="vf-slot-preview" id="vf_slot_preview_1"></div>
@@ -839,7 +842,7 @@ $cars_db = [
         <label for="car_select_2">Xe thứ hai (Bắt buộc)</label>
         <select id="car_select_2" class="vf-select-car-dropdown" onchange="vfUpdateCompareMatrix()">
           <?php foreach ($cars_db as $key => $c): ?>
-            <option value="<?php echo esc_attr($key); ?>" <?php selected($key, 'vf6'); ?>><?php echo esc_html($c['name']); ?> (<?php echo esc_html($c['segment']); ?>)</option>
+            <option value="<?php echo esc_attr($key); ?>" <?php selected($key, $second_car); ?>><?php echo esc_html($c['name'] . ($c['segment'] !== '' ? ' (' . $c['segment'] . ')' : '')); ?></option>
           <?php endforeach; ?>
         </select>
         <div class="vf-slot-preview" id="vf_slot_preview_2"></div>
@@ -851,7 +854,7 @@ $cars_db = [
         <select id="car_select_3" class="vf-select-car-dropdown" onchange="vfUpdateCompareMatrix()">
           <option value="">-- Không chọn (So sánh 2 xe) --</option>
           <?php foreach ($cars_db as $key => $c): ?>
-            <option value="<?php echo esc_attr($key); ?>" <?php selected($key, ''); ?>><?php echo esc_html($c['name']); ?> (<?php echo esc_html($c['segment']); ?>)</option>
+            <option value="<?php echo esc_attr($key); ?>"><?php echo esc_html($c['name'] . ($c['segment'] !== '' ? ' (' . $c['segment'] . ')' : '')); ?></option>
           <?php endforeach; ?>
         </select>
         <div class="vf-slot-preview" id="vf_slot_preview_3"></div>
@@ -868,7 +871,7 @@ $cars_db = [
         </label>
         <span class="vf-toggle-text">Chỉ hiển thị các thông số <strong>khác biệt</strong></span>
       </div>
-      <div style="display:flex; gap:10px;">
+      <div class="vf-compare-exports" style="display:flex; gap:10px;">
         <button type="button" class="vf-btn vf-btn-outline" onclick="vfExportCompareExcel()" style="background:#16a34a; color:#fff; border-color:#16a34a; padding:6px 16px; font-size:12px;">
           📊 TẢI EXCEL
         </button>
@@ -881,12 +884,16 @@ $cars_db = [
 
   <!-- BẢNG MA TRẬN SO SÁNH CHI TIẾT -->
   <div class="vf-compare-matrix-card">
+    <div class="vf-compare-export-heading" id="vf_compare_export_heading">
+      <h2><?php echo esc_html($dealer['name']); ?> — Bảng so sánh xe điện VinFast</h2>
+      <p>Hotline <?php echo esc_html($dealer['phone']); ?> · <?php echo esc_html($dealer['address']); ?></p>
+    </div>
     <div class="table-responsive">
-      <table class="vf-compare-matrix-table" id="vf_matrix_table">
-        <thead class="sticky-head" id="vf_matrix_head">
+      <table class="vf-compare-matrix-table" id="vf_matrix_table" role="table" aria-label="Bảng thông số so sánh xe VinFast">
+        <thead class="sticky-head" id="vf_matrix_head" role="rowgroup">
           <!-- Dynamically generated header by JS -->
         </thead>
-        <tbody id="vf_matrix_body">
+        <tbody id="vf_matrix_body" role="rowgroup">
           <!-- Dynamically generated body rows by JS -->
         </tbody>
       </table>
@@ -897,7 +904,7 @@ $cars_db = [
 
 <!-- EMBED DATA JSON CHO JS XỬ LÝ NHANH MƯỢT KHÔNG CẦN CHỜ AJAX -->
 <script>
-window.VF_CARS_DATA = <?php echo json_encode($cars_db, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG); ?>;
+window.VF_CARS_DATA = <?php echo wp_json_encode((object) $cars_db, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG); ?>;
 
 function vfSetCompare(c1, c2, c3) {
   document.getElementById('car_select_1').value = c1;
@@ -914,17 +921,15 @@ function vfUpdateCompareMatrix() {
   const c2Key = document.getElementById('car_select_2').value;
   const c3Key = document.getElementById('car_select_3').value;
 
-  const defaultFallback = '<?php echo esc_url($official_img_base . "official_vf3.webp"); ?>';
-
   // Cập nhật thẻ preview ảnh trực tiếp dưới mỗi dropdown slot
-  function updateSlotPreview(slotId, car) {
+  function updateSlotPreview(slotId, car, emptyLabel) {
     const el = document.getElementById(slotId);
     if (!el) return;
     if (car) {
       el.innerHTML = `
         <div class="vf-slot-preview-card">
           <div class="vf-slot-preview-thumb">
-            <img src="${car.image}" alt="${car.name}" onerror="this.onerror=null; this.src='${defaultFallback}';">
+            ${car.image ? `<img src="${car.image}" alt="${car.name}" onerror="this.hidden=true;">` : ''}
           </div>
           <div class="vf-slot-preview-meta">
             <span class="vf-slot-preview-tag">${car.segment}</span>
@@ -936,15 +941,15 @@ function vfUpdateCompareMatrix() {
       el.innerHTML = `
         <div class="vf-slot-preview-empty">
           <span class="vf-slot-empty-icon">➕</span>
-          <span class="vf-slot-empty-text">Thêm xe thứ 3 để so sánh</span>
+          <span class="vf-slot-empty-text">${emptyLabel}</span>
         </div>
       `;
     }
   }
 
-  updateSlotPreview('vf_slot_preview_1', window.VF_CARS_DATA[c1Key]);
-  updateSlotPreview('vf_slot_preview_2', window.VF_CARS_DATA[c2Key]);
-  updateSlotPreview('vf_slot_preview_3', c3Key ? window.VF_CARS_DATA[c3Key] : null);
+  updateSlotPreview('vf_slot_preview_1', window.VF_CARS_DATA[c1Key], 'Chưa có mẫu xe');
+  updateSlotPreview('vf_slot_preview_2', window.VF_CARS_DATA[c2Key], 'Chưa có mẫu xe');
+  updateSlotPreview('vf_slot_preview_3', window.VF_CARS_DATA[c3Key], 'Thêm xe thứ 3 để so sánh');
 
   const selectedKeys = [c1Key, c2Key];
   if (c3Key && c3Key !== c1Key && c3Key !== c2Key) {
@@ -952,14 +957,15 @@ function vfUpdateCompareMatrix() {
   }
 
   const activeCars = selectedKeys.map(k => window.VF_CARS_DATA[k]).filter(Boolean);
+  document.getElementById('vf_matrix_table').style.setProperty('--vf-compare-car-count', Math.max(1, activeCars.length));
 
   // 1. Build Header
-  let headHtml = `<tr><th class="spec-label-col">Thông số so sánh</th>`;
+  let headHtml = `<tr role="row"><th class="spec-label-col" scope="col" role="columnheader">Thông số so sánh</th>`;
   activeCars.forEach(car => {
     headHtml += `
-      <th class="car-col">
+      <th class="car-col" scope="col" role="columnheader">
         <div class="vf-matrix-car-header text-center">
-          <img src="${car.image}" alt="${car.name}" class="vf-matrix-img" onerror="this.onerror=null; this.src='${defaultFallback}';">
+          ${car.image ? `<img src="${car.image}" alt="${car.name}" class="vf-matrix-img" onerror="this.hidden=true;">` : ''}
           <h3 class="vf-matrix-car-name">${car.name}</h3>
           <span class="vf-matrix-segment">${car.segment}</span>
           <div class="vf-matrix-price">${car.price_text}</div>
@@ -979,7 +985,7 @@ function vfUpdateCompareMatrix() {
     {
       groupTitle: "📸 THÔNG TIN GIÁ BÁN & BẢO HÀNH",
       rows: [
-        { label: "Giá niêm yết xe", field: "price_text" },
+        { label: "Giá bán theo phiên bản", field: "price_details" },
         { label: "Chi phí thuê pin hàng tháng", field: "lease_text" },
         { label: "Phí đặt cọc thuê pin", field: "deposit" },
         { label: "Chế độ bảo hành chính hãng", field: "warranty" },
@@ -1014,6 +1020,7 @@ function vfUpdateCompareMatrix() {
         { label: "Dung lượng Pin khả dụng", field: "battery_capacity" },
         { label: "Quãng đường đi 1 lần sạc đầy", field: "range" },
         { label: "Công suất sạc AC tối đa", field: "ac_charging" },
+        ...(activeCars.some(car => car.dc_charging) ? [{ label: "Công suất sạc DC tối đa", field: "dc_charging" }] : []),
         { label: "Thời gian sạc nhanh (10 - 70%)", field: "dc_fast_charge" },
       ]
     },
@@ -1042,16 +1049,16 @@ function vfUpdateCompareMatrix() {
 
   let bodyHtml = "";
   specSections.forEach(sec => {
-    bodyHtml += `<tr class="group-header-row"><td colspan="${activeCars.length + 1}">${sec.groupTitle}</td></tr>`;
+    bodyHtml += `<tr class="group-header-row" role="row"><td role="cell" colspan="${activeCars.length + 1}">${sec.groupTitle}</td></tr>`;
     
     sec.rows.forEach(r => {
       const vals = activeCars.map(c => c[r.field] || '–');
       const isDiff = new Set(vals).size > 1;
 
-      bodyHtml += `<tr class="spec-row ${isDiff ? 'has-diff' : 'same-val'}">`;
-      bodyHtml += `<td class="spec-name">${r.label}</td>`;
+      bodyHtml += `<tr class="spec-row ${isDiff ? 'has-diff' : 'same-val'}" role="row">`;
+      bodyHtml += `<td class="spec-name" role="rowheader">${r.label}</td>`;
       vals.forEach(val => {
-        bodyHtml += `<td class="spec-val">${val}</td>`;
+        bodyHtml += `<td class="spec-val" role="cell">${val}</td>`;
       });
       bodyHtml += `</tr>`;
     });
@@ -1091,23 +1098,31 @@ document.addEventListener('DOMContentLoaded', function() {
 
 function vfExportCompareExcel() {
   const table = document.getElementById('vf_matrix_table');
-  if (!table) return;
+  const heading = document.getElementById('vf_compare_export_heading');
+  if (!table || !heading) return;
 
-  let csvContent = "\uFEFF";
-  csvContent += "ĐẠI LÝ VINFAST TÂN Á CHÂU - BẢNG SO SÁNH CHI TIẾT DÒNG XE ĐIỆN VINFAST\n";
-  csvContent += "Hotline: 056 225 6256 - Địa chỉ: 191 Đường Hùng Vương, Phường Vĩnh Yên, Tỉnh Phú Thọ , Vinh Yen, Vietnam\n\n";
+  const csvCell = value => {
+    const text = value.trim();
+    const safe = /^[=+@-]/.test(text) ? "'" + text : text;
+    return `"${safe.replace(/"/g, '""')}"`;
+  };
+  const title = heading.querySelector('h2').textContent;
+  const contact = heading.querySelector('p').textContent;
+  let csvContent = "\uFEFF" + csvCell(title) + "\n" + csvCell(contact) + "\n\n";
 
   const rows = table.querySelectorAll('tr');
   rows.forEach(row => {
     if (row.classList.contains('group-row')) {
-      const gTitle = row.innerText.trim();
-      csvContent += `\n"${gTitle}"\n`;
+      csvContent += "\n" + csvCell(row.innerText) + "\n";
     } else {
       const cells = row.querySelectorAll('th, td');
       if (cells.length > 0) {
-        const line = Array.from(cells).map(c => {
-          let text = c.innerText.replace(/\n/g, ' ').replace(/"/g, '""').trim();
-          return `"${text}"`;
+        const line = Array.from(cells).map(cell => {
+          const options = cell.querySelectorAll('.vf-compare-price-list > li');
+          const text = options.length
+            ? Array.from(options, option => option.innerText.replace(/\s+/g, ' ').trim()).join(' / ')
+            : cell.innerText.replace(/\n/g, ' ');
+          return csvCell(text);
         }).join(',');
         csvContent += line + "\n";
       }

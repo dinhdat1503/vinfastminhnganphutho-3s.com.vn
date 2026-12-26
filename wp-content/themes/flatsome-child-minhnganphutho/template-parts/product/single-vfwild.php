@@ -20,6 +20,18 @@ if (!did_action('get_header')) {
 }
 
 $uploads_url = content_url('/uploads/official_cars/vfwild');
+$vf_product_id = (int) ($vf_product_context['post_id'] ?? get_the_ID());
+$vf_dyn_cfg = function_exists('vfvp_build_dynamic_product_config')
+    ? vfvp_build_dynamic_product_config($vf_product_id, [
+        'main_price_id'   => 'vfWildDynamicPrice',
+        'subnav_price_id' => 'subnavWildPrice',
+        'model_param'     => 'vfwild',
+        'heading_class'   => 'vfwild-option-group-title',
+    ])
+    : ['variants' => [], 'has_battery_purchase' => false, 'default_variant_id' => '', 'default_battery' => 'thue', 'initial_price' => 'Liên hệ nhận báo giá', 'main_price_id' => 'vfWildDynamicPrice', 'subnav_price_id' => 'subnavWildPrice', 'model_param' => 'vfwild'];
+$vf_wild_price = $vf_dyn_cfg['initial_price'];
+$vf_wild_dealer = function_exists('vfvp_get_dealer_profile') ? vfvp_get_dealer_profile() : ['name' => 'VinFast Minh Ngân Phú Thọ 3S', 'phone' => '0981 33 55 22'];
+$vf_wild_tel = preg_replace('/[^0-9]/', '', $vf_wild_dealer['phone']);
 $common_url  = content_url('/uploads/official_cars/common');
 ?>
 
@@ -243,7 +255,7 @@ $common_url  = content_url('/uploads/official_cars/common');
      ========================================== -->
 <div class="vf-subnav" id="vfwildStickySubnav">
   <div class="vf-subnav-inner">
-    <div class="vf-subnav-title">VINFAST VF WILD</div>
+    <div class="vf-subnav-title"><?php echo esc_html($vf_product_context['name'] ?? 'VINFAST VF WILD'); ?></div>
     <ul class="vf-subnav-links">
       <li><a href="#studio">Chọn Màu Xe</a></li>
       <li><a href="#reev-dong-co">Động Cơ REEV</a></li>
@@ -252,9 +264,9 @@ $common_url  = content_url('/uploads/official_cars/common');
       <li><a href="#thong-so">Thông Số Kỹ Thuật</a></li>
     </ul>
     <div class="vf-subnav-actions">
-      <span class="vf-subnav-price-val" id="subnavWildPrice">860.000.000 VNĐ</span>
+      <span class="vf-subnav-price-val" id="subnavWildPrice"><?php echo esc_html($vf_wild_price); ?></span>
       <a href="<?php echo esc_url(home_url('/dang-ky-lai-thu/')); ?>" class="vf-btn vf-btn-outline" style="height:38px !important; line-height:38px !important; padding:0 16px !important;">Lái Thử</a>
-      <a href="#dat-coc" class="vf-btn vf-btn-primary" style="height:38px !important; line-height:38px !important; padding:0 18px !important;">Đặt Cọc Ngay</a>
+      <a href="<?php echo esc_url(home_url('/bao-gia-lan-banh/')); ?>" class="vf-btn vf-btn-primary" onclick="if(typeof vfOpenQuoteModal==='function'){vfOpenQuoteModal('VinFast VF Wild');return false;}" style="height:38px !important; line-height:38px !important; padding:0 18px !important;">Nhận Báo Giá</a>
     </div>
   </div>
 </div>
@@ -293,7 +305,7 @@ $common_url  = content_url('/uploads/official_cars/common');
     </div>
 
     <div style="display:flex; gap:16px; flex-wrap:wrap;">
-      <a href="#dat-coc" class="vf-btn vf-btn-primary">ĐẶT CỌC SỚM (ƯU ĐÃI 61 TRIỆU)</a>
+      <a href="<?php echo esc_url(home_url('/bao-gia-lan-banh/')); ?>" class="vf-btn vf-btn-primary" onclick="if(typeof vfOpenQuoteModal==='function'){vfOpenQuoteModal('VinFast VF Wild');return false;}">NHẬN BÁO GIÁ &amp; ƯU ĐÃI</a>
       <a href="<?php echo esc_url(home_url('/dang-ky-lai-thu/')); ?>" class="vf-btn vf-btn-outline" style="color:#ffffff !important; border-color:rgba(255,255,255,0.7) !important; background:rgba(255,255,255,0.1) !important;">ĐĂNG KÝ LÁI THỬ</a>
     </div>
   </div>
@@ -325,21 +337,19 @@ $common_url  = content_url('/uploads/official_cars/common');
         <div>
           <div class="vfwild-option-group-title">MÀU SẮC NGOẠI THẤT</div>
           <div class="vfwild-color-dots-row">
-            <button class="vfwild-color-dot active" style="background:#ffffff;" data-color="Trắng (Infinity Blanc)" data-price="860.000.000 VNĐ" data-img="<?php echo esc_url($uploads_url . '/vfwild_white.webp'); ?>" title="Trắng Infinity Blanc"></button>
-            <button class="vfwild-color-dot" style="background:#0F172A;" data-color="Đen (Jet Black)" data-price="860.000.000 VNĐ" data-img="<?php echo esc_url($uploads_url . '/vfwild_black.webp'); ?>" title="Đen Jet Black"></button>
-            <button class="vfwild-color-dot" style="background:#DC2626;" data-color="Đỏ (Solar Ruby)" data-price="860.000.000 VNĐ" data-img="<?php echo esc_url($uploads_url . '/vfwild_red.webp'); ?>" title="Đỏ Solar Ruby"></button>
-            <button class="vfwild-color-dot" style="background:#64748B;" data-color="Bạc (Stealth Gray)" data-price="872.000.000 VNĐ" data-img="<?php echo esc_url($uploads_url . '/vfwild_gray.webp'); ?>" title="Bạc Stealth Gray"></button>
+            <button class="vfwild-color-dot active" style="background:#ffffff;" data-color="Trắng (Infinity Blanc)" data-price="<?php echo esc_attr($vf_wild_price); ?>" data-img="<?php echo esc_url($uploads_url . '/vfwild_white.webp'); ?>" title="Trắng Infinity Blanc"></button>
+            <button class="vfwild-color-dot" style="background:#0F172A;" data-color="Đen (Jet Black)" data-price="<?php echo esc_attr($vf_wild_price); ?>" data-img="<?php echo esc_url($uploads_url . '/vfwild_black.webp'); ?>" title="Đen Jet Black"></button>
+            <button class="vfwild-color-dot" style="background:#DC2626;" data-color="Đỏ (Solar Ruby)" data-price="<?php echo esc_attr($vf_wild_price); ?>" data-img="<?php echo esc_url($uploads_url . '/vfwild_red.webp'); ?>" title="Đỏ Solar Ruby"></button>
+            <button class="vfwild-color-dot" style="background:#64748B;" data-color="Bạc (Stealth Gray)" data-price="<?php echo esc_attr($vf_wild_price); ?>" data-img="<?php echo esc_url($uploads_url . '/vfwild_gray.webp'); ?>" title="Bạc Stealth Gray"></button>
           </div>
           <div class="vfwild-selected-color-label" id="vfWildColorLabel">Màu đang chọn: Trắng (Infinity Blanc)</div>
         </div>
 
         <!-- Version & Warranty -->
         <div>
-          <div class="vfwild-option-group-title">PHIÊN BẢN CUNG CẤP</div>
-          <div style="font-size:18px; font-weight:800; color:#0F172A; margin-bottom:6px;">VF WILD COMFORT (REEV)</div>
-          <p style="font-size:13.5px; color:#64748B; margin:0; line-height:1.5;">
-            Bảo hành xe: <strong>6 năm / 150.000 km</strong><br>
-            Bảo hành pin: <strong>8 năm / 160.000 km</strong>
+          <?php if (function_exists('vfvp_render_dynamic_variant_controls')) { vfvp_render_dynamic_variant_controls($vf_dyn_cfg); } ?>
+          <p style="font-size:13px; color:#64748B; margin:12px 0 0; line-height:1.5;">
+            Bảo hành xe: <strong>6 năm / 150.000 km</strong> · Bảo hành pin: <strong>8 năm / 160.000 km</strong>
           </p>
         </div>
       </div>
@@ -348,12 +358,12 @@ $common_url  = content_url('/uploads/official_cars/common');
       <div class="vfwild-config-price-bar">
         <div>
           <div style="font-size:12px; font-weight:700; color:#64748B; text-transform:uppercase; letter-spacing:1px;">GIÁ NIÊM YẾT CHÍNH THỨC</div>
-          <div class="vfwild-price-amount" id="vfWildDynamicPrice">860.000.000 VNĐ</div>
-          <div class="vfwild-price-note">🎁 Ưu đãi đặt cọc sớm: Giảm ngay 61.000.000 VNĐ/xe</div>
+          <div class="vfwild-price-amount" id="vfWildDynamicPrice"><?php echo esc_html($vf_wild_price); ?></div>
+          <div class="vfwild-price-note">*Giá niêm yết &amp; chính sách ưu đãi được đồng bộ từ kho xe đại lý</div>
         </div>
         <div style="display:flex; gap:12px;">
           <a href="<?php echo esc_url(home_url('/du-toan-chi-phi/?model=vfwild')); ?>" class="vf-btn vf-btn-outline">DỰ TOÁN LĂN BÁNH</a>
-          <a href="#dat-coc" class="vf-btn vf-btn-primary">ĐẶT CỌC XE NGAY</a>
+          <a href="<?php echo esc_url(home_url('/bao-gia-lan-banh/')); ?>" class="vf-btn vf-btn-primary" onclick="if(typeof vfOpenQuoteModal==='function'){vfOpenQuoteModal('VinFast VF Wild');return false;}">NHẬN BÁO GIÁ</a>
         </div>
       </div>
     </div>
@@ -621,18 +631,18 @@ $common_url  = content_url('/uploads/official_cars/common');
 </section>
 
 <!-- ==========================================
-     9. CALL TO ACTION / ĐẶT CỌC SỚM
+     9. CALL TO ACTION / NHẬN BÁO GIÁ SỚM
      ========================================== -->
-<section class="vfwild-section" id="dat-coc" style="background:linear-gradient(135deg, #1E3A8A 0%, #2563EB 100%); color:#ffffff; text-align:center;">
+<section class="vfwild-section" id="nhan-bao-gia" style="background:linear-gradient(135deg, #1E3A8A 0%, #2563EB 100%); color:#ffffff; text-align:center;">
   <div class="vfwild-container">
     <div style="max-width:760px; margin:0 auto;">
       <span style="display:inline-block; background:rgba(255,255,255,0.2); padding:6px 16px; border-radius:4px; font-weight:800; font-size:12px; letter-spacing:2px; text-transform:uppercase; margin-bottom:16px;">CHÍNH SÁCH TIÊN PHONG</span>
-      <h2 style="font-size:clamp(2rem, 4vw, 3rem); font-weight:900; line-height:1.2; text-transform:uppercase; margin-bottom:16px; color:#ffffff;">ĐẶT CỌC SỚM VINFAST VF WILD</h2>
+      <h2 style="font-size:clamp(2rem, 4vw, 3rem); font-weight:900; line-height:1.2; text-transform:uppercase; margin-bottom:16px; color:#ffffff;">NHẬN BÁO GIÁ &amp; ƯU ĐÃI VINFAST VF WILD</h2>
       <p style="font-size:1.15rem; color:rgba(255,255,255,0.9); margin-bottom:30px; line-height:1.6;">
-        Khách hàng đặt cọc sớm được nhận ngay ưu đãi <strong>61.000.000 VNĐ/xe</strong> trực tiếp vào giá bán cùng suất bàn giao xe sớm nhất tại VinFast Tân Á Châu.
+        Đăng ký nhận báo giá lăn bánh chi tiết và chính sách ưu đãi sớm tại <?php echo esc_html($vf_wild_dealer['name']); ?>.
       </p>
       <div style="display:flex; gap:16px; justify-content:center; flex-wrap:wrap;">
-        <a href="tel:0562256256" class="vf-btn vf-btn-outline" style="background:#ffffff !important; color:#2563EB !important; border-color:#ffffff !important;">📞 GỌI HOTLINE: 056 225 6256</a>
+        <a href="tel:<?php echo esc_attr($vf_wild_tel); ?>" class="vf-btn vf-btn-outline" style="background:#ffffff !important; color:#2563EB !important; border-color:#ffffff !important;">📞 GỌI HOTLINE: <?php echo esc_html($vf_wild_dealer['phone']); ?></a>
         <a href="<?php echo esc_url(home_url('/dang-ky-lai-thu/?model=vfwild')); ?>" class="vf-btn vf-btn-dark">ĐĂNG KÝ LÁI THỬ & TƯ VẤN</a>
       </div>
     </div>
@@ -643,7 +653,7 @@ $common_url  = content_url('/uploads/official_cars/common');
      10. MOBILE QUICK ACTION BAR (STICKY BOTTOM)
      ========================================== -->
 <div class="vfwild-mobile-bar">
-  <a href="tel:0562256256">
+  <a href="tel:<?php echo esc_attr($vf_wild_tel); ?>">
     <span>📞</span>
     <span>Gọi điện</span>
   </a>
@@ -665,29 +675,6 @@ $common_url  = content_url('/uploads/official_cars/common');
      ========================================== -->
 <script>
 document.addEventListener('DOMContentLoaded', function() {
-  // Sticky Subnav
-  const subnav = document.getElementById('vfwildStickySubnav');
-  window.addEventListener('scroll', function() {
-    if (window.scrollY > 100) {
-      subnav.classList.add('active');
-      document.body.classList.add('vf-hide-main-header');
-      var _hdr = document.getElementById('header');
-      var _hdrW = document.querySelector('.header-wrapper');
-      var _hdrM = document.querySelector('.header-main');
-      if (_hdr) _hdr.style.setProperty('display', 'none', 'important');
-      if (_hdrW) _hdrW.style.setProperty('display', 'none', 'important');
-      if (_hdrM) _hdrM.style.setProperty('display', 'none', 'important');
-    } else {
-      subnav.classList.remove('active');
-      document.body.classList.remove('vf-hide-main-header');
-      var _hdr = document.getElementById('header');
-      var _hdrW = document.querySelector('.header-wrapper');
-      var _hdrM = document.querySelector('.header-main');
-      if (_hdr) _hdr.style.removeProperty('display');
-      if (_hdrW) _hdrW.style.removeProperty('display');
-      if (_hdrM) _hdrM.style.removeProperty('display');
-    }
-  });
 
   // Color Selector
   const colorDots = document.querySelectorAll('.vfwild-color-dot');
@@ -703,7 +690,6 @@ document.addEventListener('DOMContentLoaded', function() {
 
       const newImg = dot.getAttribute('data-img');
       const newColor = dot.getAttribute('data-color');
-      const newPrice = dot.getAttribute('data-price');
 
       if (stageImg) {
         stageImg.classList.add('changing');
@@ -714,8 +700,6 @@ document.addEventListener('DOMContentLoaded', function() {
       }
 
       if (colorLabel) colorLabel.textContent = 'Màu đang chọn: ' + newColor;
-      if (dynPrice) dynPrice.textContent = newPrice;
-      if (subnavPrice) subnavPrice.textContent = newPrice;
     });
   });
 });
@@ -744,7 +728,8 @@ function vfSwitchWildSpecTab(tabId, btn) {
     if (colorEl) {
       color = colorEl.textContent.replace(/^[^:]*:\s*/, '').trim();
     }
-    var url = '<?php echo esc_url(home_url('/dat-coc-xe/')); ?>?car=' + encodeURIComponent(slug);
+    if (typeof vfOpenQuoteModal === 'function') { vfOpenQuoteModal('VinFast VF Wild'); return; }
+    var url = '<?php echo esc_url(home_url('/bao-gia-lan-banh/')); ?>?car=' + encodeURIComponent(slug);
     if (color) url += '&color=' + encodeURIComponent(color);
     window.location.href = url;
   }

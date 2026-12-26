@@ -1,6 +1,6 @@
 <?php
 /**
- * Template Name: Chính sách bảo hành - VinFast Vĩnh Phúc
+ * Template Name: Chính sách bảo hành - VinFast Minh Ngân Phú Thọ
  * Description: Trang chính sách bảo hành xe ô tô điện VinFast chuẩn Mobile-First Responsive
  */
 
@@ -75,7 +75,8 @@ $uploads_url = content_url('/uploads/official_cars/service');
           <h2>Thời hạn bảo hành</h2>
         </div>
         <p class="vf-w-desc">
-          Toàn bộ sổ bảo hành đã chuyển sang hình thức điện tử. Khi bàn giao xe, đại lý VinFast Vĩnh Phúc sẽ hướng dẫn khách hàng xác nhận và tra cứu sổ bảo hành trực tuyến. Thời hạn áp dụng khác nhau giữa xe sử dụng tiêu chuẩn và xe từng dùng cho mục đích thương mại (taxi, xe công nghệ, cho thuê, giao hàng...) — chính sách thương mại vẫn duy trì kể cả khi xe được sang tên.
+          <?php $mn_w_dealer = function_exists('vfvp_get_dealer_profile') ? vfvp_get_dealer_profile() : ['name' => 'VinFast Minh Ngân Phú Thọ 3S']; ?>
+          Toàn bộ sổ bảo hành đã chuyển sang hình thức điện tử. Khi bàn giao xe, đại lý <?php echo esc_html($mn_w_dealer['name']); ?> sẽ hướng dẫn khách hàng xác nhận và tra cứu sổ bảo hành trực tuyến. Thời hạn áp dụng khác nhau giữa xe sử dụng tiêu chuẩn và xe từng dùng cho mục đích thương mại (taxi, xe công nghệ, cho thuê, giao hàng...) — chính sách thương mại vẫn duy trì kể cả khi xe được sang tên.
         </p>
 
         <div class="vf-w-note-box">
@@ -218,7 +219,7 @@ $uploads_url = content_url('/uploads/official_cars/service');
         <div class="vf-w-section-head">
           <span class="vf-w-badge">04 · Thay thế định kỳ & Sửa chữa</span>
           <h2>Bảo hành phụ tùng thay thế</h2>
-          <p>Áp dụng cho phụ tùng chính hãng được thay thế tại xưởng dịch vụ VinFast Vĩnh Phúc / đại lý ủy quyền. Cần lưu giữ hồ sơ sửa chữa (lệnh sửa chữa, hóa đơn) để được áp dụng bảo hành.</p>
+          <p>Áp dụng cho phụ tùng chính hãng được thay thế tại xưởng dịch vụ <?php echo esc_html($mn_w_dealer['name']); ?> / đại lý ủy quyền. Cần lưu giữ hồ sơ sửa chữa (lệnh sửa chữa, hóa đơn) để được áp dụng bảo hành.</p>
         </div>
 
         <div class="vf-w-parts-grid">
@@ -376,7 +377,7 @@ $uploads_url = content_url('/uploads/official_cars/service');
               <span class="vf-w-acc-arrow">▾</span>
             </button>
             <div class="vf-w-acc-content">
-              <p>VinFast áp dụng chính sách bảo hành pin khi dung lượng suy giảm dưới mức tiêu chuẩn kỹ thuật (SOH dưới 70%). Khách hàng mang xe đến Xưởng dịch vụ VinFast Vĩnh Phúc để kỹ thuật viên đo đạc và thực hiện quy trình bảo hành.</p>
+              <p>VinFast áp dụng chính sách bảo hành pin khi dung lượng suy giảm dưới mức tiêu chuẩn kỹ thuật (SOH dưới 70%). Khách hàng mang xe đến Xưởng dịch vụ <?php echo esc_html($mn_w_dealer['name']); ?> để kỹ thuật viên đo đạc và thực hiện quy trình bảo hành.</p>
             </div>
           </div>
 
@@ -412,14 +413,15 @@ $uploads_url = content_url('/uploads/official_cars/service');
 
         <div class="vf-w-support-grid">
           
+          <?php $mn_d = function_exists('vfvp_get_dealer_profile') ? vfvp_get_dealer_profile() : ['name' => 'VinFast Minh Ngân Phú Thọ 3S', 'phone' => '0981 33 55 22']; ?>
           <div class="vf-w-support-card">
             <h3>Hotline Hỗ trợ 24/7</h3>
-            <a href="tel:0562256256" class="vf-w-phone-link">📞 Hotline Tân Á Châu: 056 225 6256</a>
+            <a href="tel:<?php echo esc_attr(preg_replace('/[^0-9]/', '', $mn_d['phone'])); ?>" class="vf-w-phone-link">📞 Hotline Minh Ngân: <?php echo esc_html($mn_d['phone']); ?></a>
             <a href="tel:1900232389" class="vf-w-phone-link">📞 Tổng đài VinFast: 1900 23 23 89</a>
           </div>
 
           <div class="vf-w-support-card">
-            <h3>Xưởng dịch vụ VinFast Tân Á Châu</h3>
+            <h3>Xưởng dịch vụ <?php echo esc_html($mn_d['name']); ?></h3>
             <p>Đội ngũ kỹ thuật viên chứng chỉ chính hãng, máy chẩn đoán chuyên dụng tiêu chuẩn toàn cầu.</p>
             <button class="vf-w-action-btn" onclick="vfOpenModal('modal-laythu')">🚗 ĐẶT LỊCH DỊCH VỤ NGAY</button>
           </div>

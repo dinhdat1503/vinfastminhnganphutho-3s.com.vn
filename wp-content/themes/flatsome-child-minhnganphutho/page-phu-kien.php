@@ -1,14 +1,16 @@
 <?php
 /**
- * Template Name: Phụ kiện xe - VinFast Vĩnh Phúc
+ * Template Name: Phụ kiện xe - VinFast Minh Ngân Phú Thọ
  * Description: Trang danh mục và chi tiết Phụ kiện xe ô tô điện VinFast chính hãng chuẩn Mobile-First
  */
 
 defined('ABSPATH') || exit;
 get_header();
 
-$accessories = vfvp_get_accessories();
-$uploads_url = content_url('/uploads/official_cars');
+$catalogue = vfvp_accessory_catalogue();
+$accessories = $catalogue['items'];
+$dealer = require __DIR__ . '/inc/dealer-profile.php';
+$dealer_phone = preg_replace('/\D+/', '', $dealer['phone']);
 ?>
 
 <div class="vf-acc-page-wrapper">
@@ -97,27 +99,13 @@ $uploads_url = content_url('/uploads/official_cars');
           </ul>
         </div>
 
-        <!-- BLOCK 2: LỌC THEO DÒNG XE ĐIỆN VINFAST -->
-        <div class="vf-acc-sidebar-box">
-          <h3 class="vf-acc-sidebar-title">PHỤ KIỆN THEO DÒNG XE</h3>
-          <div class="vf-acc-car-filter-grid">
-            <button class="vf-car-filter-btn active" onclick="vfFilterCar('all', event)">Tất cả xe</button>
-            <button class="vf-car-filter-btn" onclick="vfFilterCar('vf3', event)">VF 3</button>
-            <button class="vf-car-filter-btn" onclick="vfFilterCar('vf5', event)">VF 5</button>
-            <button class="vf-car-filter-btn" onclick="vfFilterCar('vf6', event)">VF 6</button>
-            <button class="vf-car-filter-btn" onclick="vfFilterCar('vf7', event)">VF 7</button>
-            <button class="vf-car-filter-btn" onclick="vfFilterCar('vf8', event)">VF 8</button>
-            <button class="vf-car-filter-btn" onclick="vfFilterCar('vf9', event)">VF 9</button>
-          </div>
-        </div>
-
-        <!-- BLOCK 3: BANNER TRỢ GIÚP / TƯ VẤN HOTLINE -->
+        <!-- TƯ VẤN HOTLINE -->
         <div class="vf-acc-sidebar-cta">
           <div class="cta-icon">📞</div>
           <h4>Cần tư vấn phụ kiện?</h4>
-          <p>Liên hệ chuyên viên VinFast Tân Á Châu để chọn đúng phụ kiện cho xe của bạn.</p>
-          <a href="tel:0562256256" class="vf-btn vf-btn-primary" style="width:100%;">
-            CALL: 056 225 6256
+          <p>Liên hệ đại lý để xác nhận phụ kiện phù hợp với xe.</p>
+          <a href="tel:<?php echo esc_attr($dealer_phone); ?>" class="vf-btn vf-btn-primary" style="width:100%;">
+            <?php echo esc_html($dealer['phone']); ?>
           </a>
         </div>
 
@@ -131,13 +119,23 @@ $uploads_url = content_url('/uploads/official_cars');
           <div class="vf-acc-search-box">
             <input type="text" 
                    id="vf-acc-search-input" 
+                   aria-label="Tìm kiếm phụ kiện"
                    placeholder="Tìm kiếm phụ kiện (VD: Mô hình VF 3, Bộ sạc, Thảm sàn...)" 
-                   onkeyup="vfSearchAccessories()">
+                   oninput="vfApplyAccessoryFilters()">
             <span class="search-icon">🔍</span>
           </div>
 
+          <div class="vf-acc-sort-box vf-acc-car-picker">
+            <label for="vf-acc-model-filter">Dòng xe</label>
+            <select id="vf-acc-model-filter" onchange="vfApplyAccessoryFilters()">
+              <option value="">Tất cả xe</option>
+              <?php foreach ($catalogue['vehicles'] as $key => $name) : ?>
+                <option value="<?php echo esc_attr($key); ?>"><?php echo esc_html($name); ?></option>
+              <?php endforeach; ?>
+            </select>
+          </div>
           <div class="vf-acc-sort-box hide-for-small">
-            <label>Hiển thị:</label>
+            <label for="vf-acc-sort-select">Hiển thị</label>
             <select id="vf-acc-sort-select" onchange="vfSortAccessories()">
               <option value="default">Mặc định</option>
               <option value="price-asc">Giá: Thấp đến Cao</option>
@@ -153,7 +151,7 @@ $uploads_url = content_url('/uploads/official_cars');
             <div class="vf-acc-card" 
                  data-id="<?php echo esc_attr($acc['id']); ?>"
                  data-cat="<?php echo esc_attr($acc['cat_slug'] ?? 'all'); ?>"
-                 data-car="<?php echo esc_attr($acc['car_slug'] ?? 'all'); ?>"
+                 data-models="<?php echo esc_attr(implode(' ', $acc['model_keys'])); ?>"
                  data-name="<?php echo esc_attr(mb_strtolower($acc['name'])); ?>"
                  data-price="<?php echo esc_attr($acc['price_num'] ?? 0); ?>">
               
@@ -161,7 +159,7 @@ $uploads_url = content_url('/uploads/official_cars');
                 <?php echo esc_html($acc['car_model'] ?? 'VinFast EV'); ?>
               </div>
 
-              <div class="vf-acc-img-wrap" onclick="vfOpenAccModal(<?php echo esc_attr($acc['id']); ?>)">
+              <div class="vf-acc-img-wrap" data-item="<?php echo esc_attr($acc['request_key']); ?>" onclick="vfOpenAccModal(this.dataset.item)">
                 <img src="<?php echo esc_url($acc['image']); ?>" 
                      alt="<?php echo esc_attr($acc['name']); ?>" 
                      loading="lazy" 
@@ -173,7 +171,7 @@ $uploads_url = content_url('/uploads/official_cars');
 
               <div class="vf-acc-info">
                 <span class="vf-acc-cat"><?php echo esc_html($acc['category']); ?></span>
-                <h3 class="vf-acc-title" onclick="vfOpenAccModal(<?php echo esc_attr($acc['id']); ?>)">
+                <h3 class="vf-acc-title" data-item="<?php echo esc_attr($acc['request_key']); ?>" onclick="vfOpenAccModal(this.dataset.item)">
                   <?php echo esc_html($acc['name']); ?>
                 </h3>
 
@@ -185,10 +183,10 @@ $uploads_url = content_url('/uploads/official_cars');
                 </div>
 
                 <div class="vf-acc-actions">
-                  <button class="vf-btn vf-btn-outline vf-acc-detail-btn" onclick="vfOpenAccModal(<?php echo esc_attr($acc['id']); ?>)">
+                  <button class="vf-btn vf-btn-outline vf-acc-detail-btn" data-item="<?php echo esc_attr($acc['request_key']); ?>" onclick="vfOpenAccModal(this.dataset.item)">
                     XEM CHI TIẾT
                   </button>
-                  <button class="vf-btn vf-btn-primary vf-acc-buy-btn" onclick="vfOpenOrderModal('<?php echo esc_js($acc['name']); ?>', '<?php echo esc_js($acc['price']); ?>')">
+                  <button class="vf-btn vf-btn-primary vf-acc-buy-btn" data-item="<?php echo esc_attr($acc['request_key']); ?>" onclick="vfOpenOrderModal(this.dataset.item, this)">
                     ĐẶT MUA
                   </button>
                 </div>
@@ -201,7 +199,7 @@ $uploads_url = content_url('/uploads/official_cars');
         <div class="vf-acc-no-results" id="vf-acc-no-results" style="display:none;">
           <div class="no-res-icon">📦</div>
           <h3>Không tìm thấy phụ kiện phù hợp</h3>
-          <p>Vui lòng thử từ khóa khác hoặc chọn danh mục phụ kiện khác.</p>
+          <p>Thử đổi dòng xe, danh mục hoặc từ khóa.</p>
           <button class="vf-btn vf-btn-outline" onclick="vfResetFilters()">XÓA BỘ LỌC</button>
         </div>
 
@@ -230,12 +228,12 @@ $uploads_url = content_url('/uploads/official_cars');
      4. QUICK ORDER / CONSULTATION MODAL
      ============================================================ -->
 <div class="vf-modal-backdrop" id="vf-order-modal-backdrop" onclick="vfCloseOrderModal()">
-  <div class="vf-modal-container vf-order-modal-box" onclick="event.stopPropagation()">
-    <button class="vf-modal-close" onclick="vfCloseOrderModal()">×</button>
+  <div class="vf-modal-container vf-order-modal-box" role="dialog" aria-modal="true" aria-labelledby="vf-accessory-order-title" onclick="event.stopPropagation()">
+    <button type="button" class="vf-modal-close" aria-label="Đóng biểu mẫu phụ kiện" onclick="vfCloseOrderModal()">×</button>
     
     <div class="vf-order-modal-head">
-      <h3>ĐĂNG KÝ TƯ VẤN & ĐẶT MUA PHỤ KIỆN</h3>
-      <p>Chuyên viên VinFast Tân Á Châu sẽ liên hệ báo giá ưu đãi tốt nhất trong 5 phút.</p>
+      <h3 id="vf-accessory-order-title">Gửi yêu cầu phụ kiện</h3>
+      <p>Đại lý sẽ liên hệ để xác nhận phụ kiện và báo giá.</p>
     </div>
 
     <div class="vf-order-modal-body">
@@ -248,7 +246,7 @@ $uploads_url = content_url('/uploads/official_cars');
      5. STICKY QUICK ACTION BAR (MOBILE ONLY)
      ============================================================ -->
 <div class="vf-acc-sticky-bar show-for-small">
-  <a href="tel:0562256256" class="bar-btn call">
+  <a href="tel:<?php echo esc_attr($dealer_phone); ?>" class="bar-btn call">
     <span class="icon">📞</span>
     <span>GỌI NGAY</span>
   </a>
@@ -263,70 +261,32 @@ $uploads_url = content_url('/uploads/official_cars');
 </div>
 
 <script>
-// RAW ACCESSORY DATA PASSED TO JS FOR DYNAMIC MODAL RENDER
-var vfAccData = <?php echo json_encode($accessories, JSON_UNESCAPED_UNICODE); ?>;
+const vfAccData = <?php echo wp_json_encode((object) $accessories, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;
+const vfAccVehicles = <?php echo wp_json_encode((object) $catalogue['vehicles'], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;
+const vfAccPhone = <?php echo wp_json_encode(['tel' => $dealer_phone, 'label' => $dealer['phone']], JSON_HEX_TAG); ?>;
+let vfAccCategory = 'all';
 
 function vfFilterCat(catSlug, evt) {
   if (evt) evt.preventDefault();
-  
-  // Update sidebar active states
-  var catLinks = document.querySelectorAll('.vf-acc-cat-list a, .vf-chip');
-  catLinks.forEach(function(el) { el.classList.remove('active'); });
-  if (evt && evt.currentTarget) evt.currentTarget.classList.add('active');
-
-  var cards = document.querySelectorAll('.vf-acc-card');
-  var matchCount = 0;
-  cards.forEach(function(card) {
-    var c = card.getAttribute('data-cat');
-    if (catSlug === 'all' || c === catSlug) {
-      card.style.display = 'block';
-      matchCount++;
-    } else {
-      card.style.display = 'none';
-    }
-  });
-
-  document.getElementById('vf-acc-no-results').style.display = (matchCount === 0) ? 'block' : 'none';
+  vfAccCategory = catSlug;
+  document.querySelectorAll('.vf-acc-cat-list a, .vf-chip').forEach(el => el.classList.remove('active'));
+  const active = evt?.currentTarget || document.querySelector('#cat-btn-all');
+  active?.classList.add('active');
+  vfApplyAccessoryFilters();
 }
 
-function vfFilterCar(carSlug, evt) {
-  if (evt) evt.preventDefault();
-  
-  var btns = document.querySelectorAll('.vf-car-filter-btn');
-  btns.forEach(function(b) { b.classList.remove('active'); });
-  if (evt && evt.currentTarget) evt.currentTarget.classList.add('active');
-
-  var cards = document.querySelectorAll('.vf-acc-card');
-  var matchCount = 0;
-  cards.forEach(function(card) {
-    var car = card.getAttribute('data-car');
-    if (carSlug === 'all' || car === carSlug || car === 'all') {
-      card.style.display = 'block';
-      matchCount++;
-    } else {
-      card.style.display = 'none';
-    }
+function vfApplyAccessoryFilters() {
+  const query = document.getElementById('vf-acc-search-input').value.toLowerCase().trim();
+  const model = document.getElementById('vf-acc-model-filter').value;
+  let count = 0;
+  document.querySelectorAll('.vf-acc-card').forEach(card => {
+    const matches = (vfAccCategory === 'all' || card.dataset.cat === vfAccCategory)
+      && (!model || card.dataset.models.split(' ').includes(model))
+      && card.dataset.name.includes(query);
+    card.style.display = matches ? '' : 'none';
+    if (matches) count++;
   });
-
-  document.getElementById('vf-acc-no-results').style.display = (matchCount === 0) ? 'block' : 'none';
-}
-
-function vfSearchAccessories() {
-  var input = document.getElementById('vf-acc-search-input').value.toLowerCase().trim();
-  var cards = document.querySelectorAll('.vf-acc-card');
-  var matchCount = 0;
-
-  cards.forEach(function(card) {
-    var name = card.getAttribute('data-name') || '';
-    if (name.indexOf(input) !== -1 || input === '') {
-      card.style.display = 'block';
-      matchCount++;
-    } else {
-      card.style.display = 'none';
-    }
-  });
-
-  document.getElementById('vf-acc-no-results').style.display = (matchCount === 0) ? 'block' : 'none';
+  document.getElementById('vf-acc-no-results').style.display = count ? 'none' : 'block';
 }
 
 function vfSortAccessories() {
@@ -351,12 +311,18 @@ function vfSortAccessories() {
 
 function vfResetFilters() {
   document.getElementById('vf-acc-search-input').value = '';
+  document.getElementById('vf-acc-model-filter').value = '';
   vfFilterCat('all');
+  document.querySelector('.vf-acc-mobile-chips .vf-chip')?.classList.add('active');
 }
 
-// OPEN DYNAMIC ACCESSORY DETAIL MODAL (Matching Screenshot 2 & 3)
+function vfAccText(value) {
+  const escapes = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+  return String(value ?? '').replace(/[&<>"']/g, character => escapes[character]);
+}
+
 function vfOpenAccModal(accId) {
-  var item = vfAccData.find(function(x) { return x.id == accId; });
+  const item = vfAccData[accId];
   if (!item) return;
 
   var modalContent = document.getElementById('vf-acc-modal-content');
@@ -366,7 +332,8 @@ function vfOpenAccModal(accId) {
   if (item.colors && item.colors.length > 0) {
     colorsHtml += '<div class="vf-modal-colors"><label>Chọn màu sắc:</label><div class="swatch-group">';
     item.colors.forEach(function(c, idx) {
-      colorsHtml += '<button class="swatch-btn ' + (idx === 0 ? 'active' : '') + '" style="background-color:' + c.code + ';" title="' + c.name + '" onclick="vfSelectSwatch(this, \'' + c.img + '\')"></button>';
+      if (!/^#[a-f0-9]{6}$/i.test(c.code)) return;
+      colorsHtml += '<button type="button" class="swatch-btn ' + (idx === 0 ? 'active' : '') + '" style="background-color:' + c.code + ';" aria-label="' + vfAccText(c.name) + '" data-image="' + vfAccText(c.img) + '" onclick="vfSelectSwatch(this, this.dataset.image)"></button>';
     });
     colorsHtml += '</div></div>';
   }
@@ -376,19 +343,19 @@ function vfOpenAccModal(accId) {
   if (item.specs) {
     specsHtml += '<div class="vf-modal-specs-box"><h4>Thông số kỹ thuật sản phẩm</h4><table class="vf-modal-specs-table"><tbody>';
     for (var key in item.specs) {
-      specsHtml += '<tr><th>' + key + '</th><td>' + item.specs[key] + '</td></tr>';
+      specsHtml += '<tr><th>' + vfAccText(key) + '</th><td>' + vfAccText(item.specs[key]) + '</td></tr>';
     }
     specsHtml += '</tbody></table></div>';
   }
 
   // Related products (Sản phẩm tương tự - Matching screenshot 3)
-  var related = vfAccData.filter(function(x) { return x.id != accId; }).slice(0, 3);
+  var related = Object.values(vfAccData).filter(x => x.request_key !== accId).slice(0, 3);
   var relatedHtml = '<div class="vf-modal-related"><h4>Sản phẩm tương tự</h4><div class="vf-related-grid">';
   related.forEach(function(rel) {
-    relatedHtml += '<div class="vf-related-card" onclick="vfOpenAccModal(' + rel.id + ')">' +
-      '<div class="img-box"><img src="' + rel.image + '" alt="' + rel.name + '"></div>' +
-      '<div class="title">' + rel.name + '</div>' +
-      '<div class="price">' + rel.price + '</div>' +
+    relatedHtml += '<div class="vf-related-card" data-item="' + vfAccText(rel.request_key) + '" onclick="vfOpenAccModal(this.dataset.item)">' +
+      '<div class="img-box"><img src="' + vfAccText(rel.image) + '" alt="' + vfAccText(rel.name) + '"></div>' +
+      '<div class="title">' + vfAccText(rel.name) + '</div>' +
+      '<div class="price">' + vfAccText(rel.price) + '</div>' +
     '</div>';
   });
   relatedHtml += '</div></div>';
@@ -398,35 +365,35 @@ function vfOpenAccModal(accId) {
       '<!-- LEFT GALLERY -->' +
       '<div class="vf-modal-left">' +
         '<div class="vf-modal-main-img-box">' +
-          '<img src="' + item.image + '" id="vf-modal-target-img" alt="' + item.name + '">' +
+          '<img src="' + vfAccText(item.image) + '" id="vf-modal-target-img" alt="' + vfAccText(item.name) + '">' +
         '</div>' +
       '</div>' +
 
       '<!-- RIGHT DETAIL INFO -->' +
       '<div class="vf-modal-right">' +
-        '<div class="vf-modal-breadcrumb">' + item.category + ' / Chi tiết sản phẩm</div>' +
-        '<h2 class="vf-modal-title">' + item.name + '</h2>' +
-        '<div class="vf-modal-price">' + item.price + '</div>' +
+        '<div class="vf-modal-breadcrumb">' + vfAccText(item.category) + ' / Chi tiết sản phẩm</div>' +
+        '<h2 class="vf-modal-title">' + vfAccText(item.name) + '</h2>' +
+        '<div class="vf-modal-price">' + vfAccText(item.price) + '</div>' +
         
         colorsHtml +
 
         '<div class="vf-modal-desc-box">' +
           '<h4>Mô tả sản phẩm</h4>' +
-          '<p>' + item.desc + '</p>' +
+          '<p>' + vfAccText(item.desc) + '</p>' +
         '</div>' +
 
         '<div class="vf-modal-buy-box">' +
           '<div class="buy-head">Đặt sản phẩm</div>' +
           '<div class="buy-summary">' +
-            '<img src="' + item.image + '" class="thumb">' +
-            '<div class="buy-price-text">Tổng tiền: <strong>' + item.price + '</strong></div>' +
+            '<img src="' + vfAccText(item.image) + '" class="thumb" alt="">' +
+            '<div class="buy-price-text">Giá tham khảo <strong>' + vfAccText(item.price) + '</strong></div>' +
           '</div>' +
           '<div class="buy-actions">' +
-            '<button class="vf-btn vf-btn-primary" style="width:100%; height:44px;" onclick="vfCloseAccModal(); vfOpenOrderModal(\'' + item.name.replace(/'/g, "\\'") + '\', \'' + item.price + '\');">' +
+            '<button type="button" class="vf-btn vf-btn-primary" style="width:100%; height:44px;" data-item="' + vfAccText(item.request_key) + '" onclick="vfCloseAccModal(); vfOpenOrderModal(this.dataset.item);">' +
               'MUA NGAY' +
             '</button>' +
-            '<a href="tel:0562256256" class="vf-btn vf-btn-outline" style="width:100%; height:44px; text-align:center; display:block; line-height:42px; text-decoration:none;">' +
-              'TƯ VẤN HOTLINE: 056 225 6256 📞' +
+            '<a href="tel:' + vfAccText(vfAccPhone.tel) + '" class="vf-btn vf-btn-outline" style="width:100%; height:44px; text-align:center; display:block; line-height:42px; text-decoration:none;">' +
+              'TƯ VẤN HOTLINE ' + vfAccText(vfAccPhone.label) +
             '</a>' +
           '</div>' +
         '</div>' +
@@ -458,69 +425,77 @@ function vfCloseAccModal() {
   document.body.style.overflow = '';
 }
 
-function vfOpenOrderModal(name, price) {
-  var nameInps = document.querySelectorAll('#vf-cf7-acc-name, input[name="accessory-name"], #vf-order-prod-name');
-  nameInps.forEach(function(inp) { inp.value = name; });
+const vfOrderModal = document.getElementById('vf-order-modal-backdrop');
+const vfOrderForm = vfOrderModal.querySelector('form');
+const vfOrderModel = vfOrderForm?.querySelector('#vf-accessory-model');
+const vfFallbackForm = vfOrderModal.querySelector('[data-vf-accessory-fallback]');
+let vfOrderTrigger;
 
-  var priceInps = document.querySelectorAll('#vf-cf7-acc-price, input[name="accessory-price"], #vf-order-prod-price');
-  priceInps.forEach(function(inp) { inp.value = price; });
+function vfOpenOrderModal(key, trigger = document.activeElement) {
+  const item = vfAccData[key];
+  if (!item || !vfOrderForm || !vfOrderModel) return;
 
-  document.getElementById('vf-order-modal-backdrop').classList.add('active');
+  vfOrderTrigger = trigger;
+  vfOrderForm.querySelector('[name="accessory-id"], [name="accessory_id"]').value = key;
+  vfOrderForm.querySelector('#vf-cf7-acc-name').value = item.name;
+  vfOrderForm.querySelector('#vf-cf7-acc-price').value = item.price;
+  const model = document.getElementById('vf-acc-model-filter').value;
+  const options = item.model_keys.map(code => new Option(vfAccVehicles[code], code));
+  if (item.consultation) options.push(new Option(item.consultation, 'other'));
+  vfOrderModel.replaceChildren(new Option('Chọn dòng xe', ''), ...options);
+  vfOrderModel.value = item.model_keys.includes(model) ? model : '';
+
+  const status = vfOrderForm.querySelector('[data-vf-accessory-status]');
+  if (status) status.hidden = true;
+  vfOrderModal.classList.add('active');
   document.body.style.overflow = 'hidden';
+  vfOrderModal.querySelector('.vf-modal-close').focus({ preventScroll: true });
 }
 
 function vfCloseOrderModal() {
-  document.getElementById('vf-order-modal-backdrop').classList.remove('active');
+  vfOrderModal.classList.remove('active');
   document.body.style.overflow = '';
+  if (vfOrderTrigger?.getClientRects().length) vfOrderTrigger.focus();
 }
 
-function vfSubmitAccOrder(evt) {
-  evt.preventDefault();
-  var submitBtn = evt.target.querySelector('button[type="submit"]');
-  var origText = submitBtn ? submitBtn.innerText : '';
-  if (submitBtn) {
-    submitBtn.innerText = 'ĐANG GỬI YÊU CẦU...';
-    submitBtn.disabled = true;
+vfOrderModal.addEventListener('keydown', event => {
+  if (event.key === 'Escape') {
+    event.preventDefault();
+    vfCloseOrderModal();
   }
+  if (event.key !== 'Tab') return;
+  const controls = Array.from(vfOrderModal.querySelectorAll('button, input, select, textarea, a[href]'))
+    .filter(control => !control.disabled && control.tabIndex >= 0 && control.getClientRects().length);
+  const first = controls[0];
+  const last = controls.at(-1);
+  if ((event.shiftKey && event.target === first) || (!event.shiftKey && event.target === last)) {
+    event.preventDefault();
+    (event.shiftKey ? last : first).focus();
+  }
+});
 
-  var formData = new FormData();
-  formData.append('action', 'vf_submit_acc_order');
-  formData.append('nonce', typeof vfvp_vars !== 'undefined' ? vfvp_vars.nonce : '');
-  formData.append('prod_name', document.getElementById('vf-order-prod-name').value || '');
-  formData.append('prod_price', document.getElementById('vf-order-prod-price').value || '');
-  formData.append('name', document.getElementById('vf-order-name').value || '');
-  formData.append('phone', document.getElementById('vf-order-phone').value || '');
-  formData.append('car_model', document.getElementById('vf-order-car-model').value || '');
-  formData.append('note', document.getElementById('vf-order-note').value || '');
-
-  var ajaxUrl = typeof vfvp_vars !== 'undefined' ? vfvp_vars.ajax_url : '/wp-admin/admin-ajax.php';
-
-  fetch(ajaxUrl, {
-    method: 'POST',
-    body: formData
-  })
-  .then(function(res) { return res.json(); })
-  .then(function(data) {
-    if (submitBtn) {
-      submitBtn.innerText = origText;
-      submitBtn.disabled = false;
+vfFallbackForm?.addEventListener('submit', async event => {
+  event.preventDefault();
+  const submit = vfFallbackForm.querySelector('button[type="submit"]');
+  if (submit.disabled) return;
+  const feedback = vfFallbackForm.querySelector('[data-vf-accessory-status]');
+  const failure = 'Chưa gửi được yêu cầu phụ kiện. Vui lòng thử lại sau.';
+  submit.disabled = true;
+  feedback.hidden = true;
+  try {
+    const result = await fetch(vfFallbackForm.getAttribute('action'), { method: 'POST', body: new FormData(vfFallbackForm) });
+    const payload = await result.json();
+    if (result.ok && payload.success === true) {
+      vfFallbackForm.querySelectorAll('[name="name"], [name="phone"], [name="note"]').forEach(input => { input.value = ''; });
     }
-    if (data && data.data && data.data.message) {
-      alert(data.data.message);
-    } else {
-      alert('Yêu cầu đặt mua phụ kiện đã được gửi thành công!');
-    }
-    vfCloseOrderModal();
-  })
-  .catch(function() {
-    if (submitBtn) {
-      submitBtn.innerText = origText;
-      submitBtn.disabled = false;
-    }
-    alert('Đã gửi yêu cầu đặt mua phụ kiện thành công!');
-    vfCloseOrderModal();
-  });
-}
+    feedback.textContent = payload.data?.message || failure;
+  } catch {
+    feedback.textContent = failure;
+  } finally {
+    feedback.hidden = false;
+    submit.disabled = false;
+  }
+});
 </script>
 
 <?php get_footer(); ?>
