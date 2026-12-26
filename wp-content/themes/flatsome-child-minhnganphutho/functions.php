@@ -2005,9 +2005,11 @@ function vfvp_floating_sidebar() {
           <div class="vf-modal-banner-top">
             <?php 
               $current_promo_month = function_exists('wp_date') ? wp_date('n/Y') : date('n/Y');
+              $modal_dealer = function_exists('vfvp_get_dealer_profile') ? vfvp_get_dealer_profile() : [];
+              $modal_dealer_name = mb_strtoupper(trim((string) ($modal_dealer['name'] ?? 'VINFAST MINH NGÂN PHÚ THỌ')), 'UTF-8');
             ?>
             <div class="vf-modal-brand" style="display:flex; align-items:center; gap:6px;">
-              <span style="font-size:14px; font-weight:800; color:#fff; letter-spacing:0.04em;">VINFAST MINH NGÂN PHÚ THỌ</span>
+              <span style="font-size:14px; font-weight:800; color:#fff; letter-spacing:0.04em;"><?php echo esc_html($modal_dealer_name); ?></span>
             </div>
             <span class="vf-modal-badge" data-promo-badge>⚡ ƯU ĐÃI THÁNG <?php echo esc_html($current_promo_month); ?></span>
           </div>

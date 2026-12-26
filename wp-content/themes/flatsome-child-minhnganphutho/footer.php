@@ -28,12 +28,12 @@ $hotline_link = 'tel:' . $hotline_digits;
           <div class="brand-text" style="margin-bottom:18px;">
             <div style="display:flex; align-items:center; gap:10px; margin-bottom:8px;">
               <?php get_template_part('template-parts/dealer-mark'); ?>
-              <span class="brand-title" style="font-size:18px; font-weight:800; color:#fff; letter-spacing:0.04em;">VINFAST MINH NGÂN</span>
+              <span class="brand-title" style="font-size:18px; font-weight:800; color:#fff; letter-spacing:0.04em;"><?php echo esc_html(mb_strtoupper((string) ($dealer_profile['name'] ?? 'VinFast Minh Ngân Phú Thọ 3S'), 'UTF-8')); ?></span>
             </div>
-            <span class="brand-subtitle" style="color:#94A3B8; font-size:11px; letter-spacing:0.06em; font-weight:600;">ĐẠI LÝ ỦY QUYỀN CHÍNH THỨC 3S TẠI PHÚ THỌ</span>
+            <span class="brand-subtitle" style="color:#94A3B8; font-size:11px; letter-spacing:0.06em; font-weight:600;">ĐẠI LÝ ỦY QUYỀN CHÍNH THỨC VINFAST VIỆT NAM</span>
           </div>
           <p class="caption" style="line-height:1.7; color:#94A3B8; margin-bottom:18px;">
-            Đại lý ủy quyền 3S chính thức của VinFast Việt Nam tại Phú Thọ. Cam kết mang đến trải nghiệm tư vấn, mua xe và dịch vụ sau bán hàng tiêu chuẩn quốc tế.
+            Đại lý ủy quyền chính thức của VinFast Việt Nam. Cam kết mang đến trải nghiệm tư vấn, mua xe và dịch vụ sau bán hàng tiêu chuẩn quốc tế.
           </p>
           <ul style="list-style:none; padding:0; margin:0; display:flex; flex-direction:column; gap:8px; font-size:13px;">
             <li style="display:flex; gap:8px;">

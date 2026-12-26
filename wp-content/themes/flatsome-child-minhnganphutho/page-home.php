@@ -8,6 +8,26 @@ defined('ABSPATH') || exit;
 
 get_header();
 
+$home_dealer = function_exists('vfvp_get_dealer_profile') ? vfvp_get_dealer_profile() : [];
+$home_dealer_name = trim((string) ($home_dealer['name'] ?? 'VinFast Minh Ngân Phú Thọ 3S'));
+if ($home_dealer_name === '') {
+    $home_dealer_name = 'VinFast Minh Ngân Phú Thọ 3S';
+}
+$home_dealer_phone = trim((string) ($home_dealer['phone'] ?? '0981.335.522'));
+if ($home_dealer_phone === '') {
+    $home_dealer_phone = '0981.335.522';
+}
+$home_dealer_digits = preg_replace('/[^0-9]/', '', $home_dealer_phone);
+$home_dealer_tel = 'tel:' . ($home_dealer_digits !== '' ? $home_dealer_digits : '0981335522');
+$home_dealer_address = trim((string) ($home_dealer['address'] ?? 'Đường Nguyễn Tất Thành, Phường Thanh Miếu, TP. Việt Trì, Tỉnh Phú Thọ'));
+if ($home_dealer_address === '') {
+    $home_dealer_address = 'Đường Nguyễn Tất Thành, Phường Thanh Miếu, TP. Việt Trì, Tỉnh Phú Thọ';
+}
+$home_dealer_maps = trim((string) ($home_dealer['maps_url'] ?? ''));
+if ($home_dealer_maps === '') {
+    $home_dealer_maps = 'https://maps.google.com/?q=' . rawurlencode($home_dealer_address);
+}
+
 $theme_uri = get_stylesheet_directory_uri();
 $cars_uri  = $theme_uri . '/assets/images/vinfast-cars/';
 $public_cars = array_filter(
@@ -103,15 +123,15 @@ $default_hero_slides = [
         'is_service'   => false,
     ],
     'service' => [
-        'eyebrow'      => 'VINFAST MINH NGÂN • ĐẠI LÝ ỦY QUYỀN 3S',
+        'eyebrow'      => mb_strtoupper($home_dealer_name, 'UTF-8') . ' • ĐẠI LÝ ỦY QUYỀN 3S',
         'badge'        => 'Chính hãng',
         'badge_class'  => 'badge-green',
         'title'        => 'Xưởng Dịch Vụ 3S<br><span class="text-gradient">Tiêu Chuẩn Toàn Diện</span>',
         'desc'         => 'Hệ thống máy chẩn đoán kỹ thuật hiện đại, kỹ thuật viên đào tạo chuyên sâu bởi VinFast Việt Nam, dịch vụ cứu hộ pin 24/7 và cam kết bảo hành tới 10 năm.',
         'btn_primary'  => ['text' => 'Đặt lịch dịch vụ', 'url' => home_url('/dat-lich-dich-vu/')],
-        'btn_secondary'=> ['text' => 'Hotline 0981 33 55 22', 'url' => 'tel:0981335522'],
+        'btn_secondary'=> ['text' => 'Hotline ' . $home_dealer_phone, 'url' => $home_dealer_tel],
         'image'        => 'https://images.unsplash.com/photo-1619642751034-765dfdf7c58e?auto=format&fit=crop&q=80&w=1200',
-        'alt'          => 'Xưởng dịch vụ kỹ thuật tiêu chuẩn VinFast Minh Ngân Phú Thọ',
+        'alt'          => 'Xưởng dịch vụ kỹ thuật tiêu chuẩn ' . $home_dealer_name,
         'specs'        => [
             ['val' => '10 <small>năm</small>', 'lbl' => 'Bảo hành xe điện'],
             ['val' => '24/7', 'lbl' => 'Cứu hộ pin lưu động'],
@@ -381,7 +401,7 @@ $slide_duration = 8000;
               <span class="card-price-lbl">Giá dự kiến (DEMO)</span>
               <span class="card-price-val"><?php echo esc_html($car['price']); ?></span>
             </div>
-            <a href="tel:0981335522" class="btn btn-secondary card-btn">Báo giá</a>
+            <a href="<?php echo esc_attr($home_dealer_tel); ?>" class="btn btn-secondary card-btn">Báo giá</a>
           </div>
         </article>
         <?php endforeach; ?>
@@ -398,7 +418,7 @@ $slide_duration = 8000;
         <!-- Service Visual Left: Ảnh xưởng kỹ thuật sửa chữa bảo dưỡng xe hơi cao cấp -->
         <div class="service-visual">
           <img src="https://images.unsplash.com/photo-1619642751034-765dfdf7c58e?auto=format&fit=crop&q=80&w=1000"
-               alt="Xưởng dịch vụ kỹ thuật tiêu chuẩn VinFast Minh Ngân Phú Thọ"
+               alt="<?php echo esc_attr('Xưởng dịch vụ kỹ thuật tiêu chuẩn ' . $home_dealer_name); ?>"
                loading="lazy">
           <div class="service-badge">
             ✓ XƯỞNG DỊCH VỤ 3S TIÊU CHUẨN TOÀN CẦU
@@ -410,7 +430,7 @@ $slide_duration = 8000;
           <span class="eyebrow">CHÍNH SÁCH HẬU MÃI DẪN ĐẦU</span>
           <h2 class="heading-section">Đồng hành trên mọi hành trình.</h2>
           <p class="body-regular">
-            VinFast Minh Ngân Phú Thọ cam kết mang lại sự an tâm tuyệt đối với chính sách bảo hành chính hãng lên đến 10 năm hoặc 200.000 km*, cùng mạng lưới phụ tùng sẵn sàng và đội ngũ kỹ thuật viên tay nghề cao.
+            <?php echo esc_html($home_dealer_name); ?> cam kết mang lại sự an tâm tuyệt đối với chính sách bảo hành chính hãng lên đến 10 năm hoặc 200.000 km*, cùng mạng lưới phụ tùng sẵn sàng và đội ngũ kỹ thuật viên tay nghề cao.
           </p>
 
           <div class="service-highlights">
@@ -483,7 +503,7 @@ $slide_duration = 8000;
           <h2 class="heading-section">Giải pháp di chuyển cho kinh doanh.</h2>
           <p class="body-regular">Tối ưu hóa bài toán kinh tế, độ bền bỉ vượt trội và chi phí vận hành siêu tiết kiệm.</p>
         </div>
-        <a href="tel:0981335522" class="btn btn-secondary section-header-btn">Tư vấn kinh doanh vận tải</a>
+        <a href="<?php echo esc_attr($home_dealer_tel); ?>" class="btn btn-secondary section-header-btn">Tư vấn kinh doanh vận tải</a>
       </div>
 
       <div class="commercial-grid">
@@ -508,7 +528,7 @@ $slide_duration = 8000;
                   <img src="<?php echo esc_url($car['image']); ?>" alt="<?php echo esc_attr($car['name']); ?>" loading="lazy">
                 <?php endif; ?>
               </div>
-              <a href="tel:0981335522" class="btn btn-secondary" style="margin-top: auto; width: 100%;">Nhận tư vấn doanh nghiệp</a>
+              <a href="<?php echo esc_attr($home_dealer_tel); ?>" class="btn btn-secondary" style="margin-top: auto; width: 100%;">Nhận tư vấn doanh nghiệp</a>
             </div>
         <?php endforeach; ?>
       </div>
@@ -693,16 +713,16 @@ $slide_duration = 8000;
             allowfullscreen=""
             loading="lazy"
             referrerpolicy="no-referrer-when-downgrade"
-            title="Bản đồ chỉ đường đến Showroom VinFast Minh Ngân Phú Thọ">
+            title="<?php echo esc_attr('Bản đồ chỉ đường đến ' . $home_dealer_name); ?>">
           </iframe>
         </div>
 
         <!-- Info Right -->
         <div class="showroom-info">
           <span class="eyebrow">ĐẠI LÝ ỦY QUYỀN CHÍNH THỨC</span>
-          <h2 class="heading-section" style="margin-bottom: 20px;">Trải nghiệm VinFast tại Minh Ngân</h2>
+          <h2 class="heading-section" style="margin-bottom: 20px;">Trải nghiệm xe điện tại <?php echo esc_html($home_dealer_name); ?></h2>
           <p class="body-regular" style="margin-bottom: 28px;">
-            Chào mừng Quý khách đến với Showroom 3S VinFast Minh Ngân Phú Thọ để trực tiếp lái thử và nhận tư vấn chuyên nghiệp từ các chuyên viên của chúng tôi.
+            Chào mừng Quý khách đến với <?php echo esc_html($home_dealer_name); ?> để trực tiếp lái thử và nhận tư vấn chuyên nghiệp từ các chuyên viên của chúng tôi.
           </p>
 
           <div class="info-item">
@@ -712,7 +732,7 @@ $slide_duration = 8000;
             </svg>
             <div>
               <strong style="font-size: 15px; color: var(--text-primary);">Địa chỉ Showroom 3S:</strong>
-              <p class="caption" style="margin-top: 2px;">Đường Nguyễn Tất Thành, Phường Thanh Miếu, TP. Việt Trì, Tỉnh Phú Thọ (Sẵn sàng cổng sạc nhanh V-GREEN 250kW)</p>
+              <p class="caption" style="margin-top: 2px;"><?php echo esc_html($home_dealer_address); ?></p>
             </div>
           </div>
 
@@ -722,7 +742,7 @@ $slide_duration = 8000;
             </svg>
             <div>
               <strong style="font-size: 15px; color: var(--text-primary);">Hotline tư vấn & Lái thử:</strong>
-              <p class="caption" style="margin-top: 2px;"><a href="tel:0981335522" style="color: var(--accent-blue); font-weight: 700; font-size: 15px;">0981.335.522</a> (Phục vụ 24/7)</p>
+              <p class="caption" style="margin-top: 2px;"><a href="<?php echo esc_attr($home_dealer_tel); ?>" style="color: var(--accent-blue); font-weight: 700; font-size: 15px;"><?php echo esc_html($home_dealer_phone); ?></a> (Phục vụ 24/7)</p>
             </div>
           </div>
 
@@ -738,8 +758,8 @@ $slide_duration = 8000;
           </div>
 
           <div class="showroom-cta-group">
-            <a href="https://maps.google.com" target="_blank" rel="noopener" class="btn btn-primary">Chỉ đường tới Showroom</a>
-            <a href="tel:0981335522" class="btn btn-secondary">Gọi Hotline tư vấn</a>
+            <a href="<?php echo esc_url($home_dealer_maps); ?>" target="_blank" rel="noopener" class="btn btn-primary">Chỉ đường tới Showroom</a>
+            <a href="<?php echo esc_attr($home_dealer_tel); ?>" class="btn btn-secondary">Gọi Hotline tư vấn</a>
           </div>
           </div>
         </div>

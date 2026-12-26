@@ -5,6 +5,13 @@
 defined('ABSPATH') || exit;
 $uploads_url = content_url('/uploads/official_cars/common');
 $vf_menu_groups = function_exists('vfvp_get_menu_vehicle_groups') ? vfvp_get_menu_vehicle_groups() : ['personal' => [], 'commercial' => []];
+$vf_hdr_dealer = function_exists('vfvp_get_dealer_profile') ? vfvp_get_dealer_profile() : ['name' => 'VinFast Minh Ngân Phú Thọ 3S'];
+$vf_hdr_name = trim((string) ($vf_hdr_dealer['name'] ?? 'VinFast Minh Ngân Phú Thọ 3S'));
+if ($vf_hdr_name === '') {
+    $vf_hdr_name = 'VinFast Minh Ngân Phú Thọ 3S';
+}
+$vf_hdr_sub = preg_replace('/^vinfast\s+/iu', '', $vf_hdr_name);
+$vf_hdr_sub = $vf_hdr_sub !== '' ? mb_strtoupper($vf_hdr_sub, 'UTF-8') : 'SHOWROOM ỦY QUYỀN';
 ?>
 <div id="header-main" class="header-main">
   <div class="header-inner container">
@@ -16,9 +23,9 @@ $vf_menu_groups = function_exists('vfvp_get_menu_vehicle_groups') ? vfvp_get_men
       </button>
     </div>
 
-    <!-- LOGO CHÍNH THỨC VINFAST MINH NGÂN PHÚ THỌ 3S -->
+    <!-- LOGO ĐẠI LÝ ĐỘNG THEO CATCHIE CRM -->
     <div id="logo" class="flex-col">
-      <a href="<?php echo esc_url(home_url('/')); ?>" title="VinFast Minh Ngân Phú Thọ 3S" class="vf-official-img-logo-link brand-logo" style="display:flex; align-items:center; gap:10px; text-decoration:none;">
+      <a href="<?php echo esc_url(home_url('/')); ?>" title="<?php echo esc_attr($vf_hdr_name); ?>" class="vf-official-img-logo-link brand-logo" style="display:flex; align-items:center; gap:10px; text-decoration:none;">
         <div class="brand-icon" style="width:36px; height:36px; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
           <svg viewBox="0 0 40 40" fill="none" width="36" height="36">
             <path d="M20 4L4 12V28L20 36L36 28V12L20 4Z" stroke="#2563EB" stroke-width="2.5" fill="rgba(37,99,235,0.06)"/>
@@ -27,7 +34,7 @@ $vf_menu_groups = function_exists('vfvp_get_menu_vehicle_groups') ? vfvp_get_men
         </div>
         <div class="brand-text" style="display:flex; flex-direction:column; line-height:1.15; justify-content:center;">
           <span class="brand-title" style="font-size:16px; font-weight:800; letter-spacing:0.04em; color:#111827;">VINFAST</span>
-          <span class="brand-subtitle" style="font-size:9.5px; font-weight:600; color:#64748B; letter-spacing:0.05em; white-space:nowrap;">MINH NGÂN PHÚ THỌ • 3S</span>
+          <span class="brand-subtitle" style="font-size:9.5px; font-weight:600; color:#64748B; letter-spacing:0.05em; white-space:nowrap;"><?php echo esc_html($vf_hdr_sub); ?></span>
         </div>
       </a>
     </div>

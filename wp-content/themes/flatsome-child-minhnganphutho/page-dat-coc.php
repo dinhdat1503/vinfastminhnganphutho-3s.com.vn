@@ -680,7 +680,8 @@ get_header();
 <div class="vf-deposit-wrapper">
   <div class="vf-dep-hero">
     <div class="vf-dep-hero-inner">
-      <span class="vf-dep-badge">VINFAST MINH NGÂN PHÚ THỌ 3S</span>
+      <?php $dep_dealer = function_exists('vfvp_get_dealer_profile') ? vfvp_get_dealer_profile() : []; ?>
+      <span class="vf-dep-badge"><?php echo esc_html(mb_strtoupper((string) ($dep_dealer['name'] ?? 'VINFAST MINH NGÂN PHÚ THỌ 3S'), 'UTF-8')); ?></span>
       <h1 class="vf-dep-title">GỬI YÊU CẦU ĐẶT CỌC XE VINFAST</h1>
       <p class="vf-dep-subtitle">Chọn xe và phiên bản. Đại lý sẽ liên hệ để xác nhận thông tin.</p>
     </div>
