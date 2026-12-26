@@ -498,7 +498,7 @@ get_header();
         <div class="vf-td-form-card">
           <div class="vf-td-form-head">
             <h2>ĐIỀN THÔNG TIN ĐĂNG KÝ</h2>
-            <p>Điền thông tin để VinFast Minh Ngân Phú Thọ 3S liên hệ xác nhận lịch hẹn.</p>
+            <p>Điền thông tin để <?php echo esc_html($dealer['name']); ?> liên hệ xác nhận lịch hẹn.</p>
           </div>
 
           <?php if ($test_drive_form) : ?>

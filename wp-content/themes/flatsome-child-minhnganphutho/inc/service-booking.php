@@ -178,10 +178,7 @@ function vfvp_service_booking_result(array $posted, array $choices, DateTimeImmu
     if ($errors) {
         return [$values, $errors, 'Vui lòng kiểm tra thông tin được đánh dấu.', 422];
     }
-    if (!vfvp_service_booking_send($values, $choices, $dealer)) {
-        return [$values, [], 'Chưa gửi được yêu cầu. Vui lòng thử lại hoặc gọi ' . $dealer['phone'] . ' để được hỗ trợ.', 503];
-    }
-
+    $lead_id = 0;
     if (function_exists('vfvp_record_lead')) {
         $car_label = $choices['model_labels'][$values['car_model']] ?? $values['car_model'];
         $note_parts = array_filter([
@@ -193,7 +190,7 @@ function vfvp_service_booking_result(array $posted, array $choices, DateTimeImmu
             'Lịch hẹn: ' . $values['booking_date'] . ' ' . $values['booking_time'],
             $values['note'] !== '' ? 'Ghi chú: ' . $values['note'] : '',
         ]);
-        vfvp_record_lead([
+        $lead_id = (int) vfvp_record_lead([
             'source'    => 'service_booking',
             'name'      => $values['fullname'],
             'phone'     => $values['phone'],
@@ -201,6 +198,11 @@ function vfvp_service_booking_result(array $posted, array $choices, DateTimeImmu
             'car_model' => $car_label,
             'note'      => implode(' | ', $note_parts),
         ]);
+    }
+
+    $mail_sent = (bool) vfvp_service_booking_send($values, $choices, $dealer);
+    if (!$mail_sent && $lead_id <= 0) {
+        return [$values, [], 'Chưa gửi được yêu cầu. Vui lòng thử lại hoặc gọi ' . $dealer['phone'] . ' để được hỗ trợ.', 503];
     }
 
     return [$values, [], vfvp_service_booking_confirmation(), 200];

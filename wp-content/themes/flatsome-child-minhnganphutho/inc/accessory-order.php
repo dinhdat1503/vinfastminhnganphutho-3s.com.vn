@@ -162,19 +162,21 @@ function vf_handle_acc_order_submission() {
         ? vfvp_get_lead_recipients()
         : vfvp_dual_recipient_list(defined('VFVP_CONTACT_EMAILS') ? VFVP_CONTACT_EMAILS : []);
     $mail = vfvp_accessory_mail($request);
-    if (!$recipients || !wp_mail($recipients, $mail['subject'], $mail['body'], [
-        'Content-Type: text/plain; charset=UTF-8', 'From: ' . $mail['sender'], $mail['header'],
-    ])) {
-        wp_send_json_error(['message' => vfvp_accessory_failed_message()], 503);
-    }
+    $lead_id = 0;
     if (function_exists('vfvp_record_lead')) {
-        vfvp_record_lead([
+        $lead_id = (int) vfvp_record_lead([
             'source'    => 'accessory',
             'name'      => $request['name'],
             'phone'     => $request['phone'],
             'car_model' => trim($request['item']['name'] . ($request['model'] !== '' ? ' (' . $request['model'] . ')' : '')),
             'note'      => $request['note'],
         ]);
+    }
+    $mail_sent = !empty($recipients) && (bool) wp_mail($recipients, $mail['subject'], $mail['body'], [
+        'Content-Type: text/plain; charset=UTF-8', 'From: ' . $mail['sender'], $mail['header'],
+    ]);
+    if (!$mail_sent && $lead_id <= 0) {
+        wp_send_json_error(['message' => vfvp_accessory_failed_message()], 503);
     }
     wp_send_json_success(['message' => vfvp_accessory_sent_message()]);
 }

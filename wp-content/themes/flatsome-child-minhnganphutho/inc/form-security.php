@@ -131,24 +131,25 @@ function vfvp_handle_footer_service_form() {
         'X-VinFast-Form: footer-consultation',
     ];
 
-    $mail_sent = (bool) wp_mail($recipients, $subject, $body, $headers);
-    if (!$mail_sent) {
-        wp_send_json_error([
-            'message' => 'Chưa gửi được yêu cầu do lỗi hệ thống thư. Quý khách vui lòng gọi ' . $dealer['phone'] . '.',
-        ], 500);
-    }
-
-    vfvp_form_mark_rate_limited('footer_consult', 45, $client_ip);
-
+    $lead_id = 0;
     if (function_exists('vfvp_record_lead')) {
         $opt_name = isset($_POST['name']) ? sanitize_text_field(wp_unslash((string) $_POST['name'])) : '';
-        vfvp_record_lead([
+        $lead_id = (int) vfvp_record_lead([
             'source' => 'footer_service',
             'name'   => $opt_name !== '' ? $opt_name : 'Khách hàng Footer',
             'phone'  => $clean_phone,
             'note'   => 'Nguồn: ' . $lead_source,
         ]);
     }
+
+    $mail_sent = !empty($recipients) && (bool) wp_mail($recipients, $subject, $body, $headers);
+    if (!$mail_sent && $lead_id <= 0) {
+        wp_send_json_error([
+            'message' => 'Chưa gửi được yêu cầu do lỗi hệ thống thư. Quý khách vui lòng gọi ' . $dealer['phone'] . '.',
+        ], 500);
+    }
+
+    vfvp_form_mark_rate_limited('footer_consult', 45, $client_ip);
 
     wp_send_json_success([
         'message' => 'Đăng ký thành công! Chuyên viên ' . $dealer['name'] . ' sẽ liên hệ số ' . $clean_phone . ' trong ít phút.',

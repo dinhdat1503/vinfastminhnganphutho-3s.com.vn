@@ -66,8 +66,10 @@ add_filter('wpcf7_contact_form_property_messages', function ($messages, $contact
         return $messages;
     }
 
+    $dealer = function_exists('vfvp_get_dealer_profile') ? vfvp_get_dealer_profile() : require __DIR__ . '/dealer-profile.php';
+    $dealer_name = trim((string) ($dealer['name'] ?? 'VinFast Minh Ngân'));
     return array_replace((array) $messages, [
-        'mail_sent_ok' => 'Đăng ký thành công! Tư vấn viên VinFast Minh Ngân sẽ liên hệ trong 15 phút.',
+        'mail_sent_ok' => 'Đăng ký thành công! Tư vấn viên ' . $dealer_name . ' sẽ liên hệ trong 15 phút.',
         'mail_sent_ng' => vfvp_test_drive_unavailable_message(),
         'validation_error' => 'Vui lòng kiểm tra các mục được đánh dấu.',
         'invalid_required' => 'Vui lòng điền mục này.',

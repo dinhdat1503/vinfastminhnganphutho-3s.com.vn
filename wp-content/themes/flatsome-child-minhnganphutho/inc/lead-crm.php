@@ -647,19 +647,20 @@ function vfvp_record_lead(array $data): int {
 }
 
 /**
- * Tự động lưu Lead vào CRM sau khi Contact Form 7 gửi thư thành công.
+ * Tự động lưu Lead vào CRM từ submission Contact Form 7 (dùng chung cho cả mail_sent và fallback mail_failed).
  */
-add_action('wpcf7_mail_sent', static function ($contact_form) {
-    if (!class_exists('WPCF7_Submission')) {
-        return;
+function vfvp_record_lead_from_cf7($contact_form): int {
+    static $recorded_request = false;
+    if ($recorded_request || !class_exists('WPCF7_Submission')) {
+        return 0;
     }
     $submission = WPCF7_Submission::get_instance();
     if (!$submission) {
-        return;
+        return 0;
     }
     $posted = $submission->get_posted_data();
     if (!is_array($posted)) {
-        return;
+        return 0;
     }
 
     $title_lower = mb_strtolower((string) $contact_form->title(), 'UTF-8');
@@ -691,7 +692,8 @@ add_action('wpcf7_mail_sent', static function ($contact_form) {
         }
     }
 
-    vfvp_record_lead([
+    $recorded_request = true;
+    return vfvp_record_lead([
         'source'    => $source,
         'name'      => $first_str($posted['your-name'] ?? ($posted['fullname'] ?? '')),
         'phone'     => $first_str($posted['your-tel'] ?? ($posted['phone'] ?? '')),
@@ -699,7 +701,34 @@ add_action('wpcf7_mail_sent', static function ($contact_form) {
         'car_model' => $car_label,
         'note'      => $first_str($posted['your-message'] ?? ''),
     ]);
+}
+
+add_action('wpcf7_mail_sent', static function ($contact_form) {
+    $lead_id = vfvp_record_lead_from_cf7($contact_form);
+    if ($lead_id > 0) {
+        $GLOBALS['vfvp_cf7_crm_saved_ok'] = true;
+    }
 });
+
+add_action('wpcf7_mail_failed', static function ($contact_form) {
+    $lead_id = vfvp_record_lead_from_cf7($contact_form);
+    if ($lead_id > 0) {
+        $GLOBALS['vfvp_cf7_crm_saved_ok'] = true;
+    }
+});
+
+add_filter('wpcf7_ajax_json_echo', static function ($response, $result) {
+    if (!is_array($response)) {
+        return $response;
+    }
+    if (($response['status'] ?? '') === 'mail_failed' && !empty($GLOBALS['vfvp_cf7_crm_saved_ok'])) {
+        $dealer = function_exists('vfvp_get_dealer_profile') ? vfvp_get_dealer_profile() : [];
+        $dealer_name = trim((string) ($dealer['name'] ?? 'Showroom VinFast'));
+        $response['status'] = 'mail_sent';
+        $response['message'] = 'Đăng ký thành công! Tư vấn viên ' . $dealer_name . ' đã tiếp nhận yêu cầu và sẽ liên hệ với Quý khách trong ít phút.';
+    }
+    return $response;
+}, 10, 2);
 
 /**
  * Hiển thị cột CRM & Nút xuất CSV trong WP Admin.

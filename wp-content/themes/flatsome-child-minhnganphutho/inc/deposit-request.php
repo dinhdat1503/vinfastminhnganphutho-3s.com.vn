@@ -142,10 +142,7 @@ function vfvp_handle_deposit_form_ajax() {
     if ($email !== '') {
         $headers[] = 'Reply-To: ' . $email;
     }
-    if (!$recipients || !wp_mail($recipients, $subject, $body, $headers)) {
-        wp_send_json_error(['message' => 'Chưa gửi được yêu cầu. Vui lòng thử lại sau.'], 503);
-    }
-
+    $lead_id = 0;
     if (function_exists('vfvp_record_lead')) {
         $note_parts = array_filter([
             'Pin: ' . $battery,
@@ -155,7 +152,7 @@ function vfvp_handle_deposit_form_ajax() {
             $location !== '' ? 'Khu vực: ' . $location : '',
             $note !== '' ? 'Ghi chú: ' . $note : '',
         ]);
-        vfvp_record_lead([
+        $lead_id = (int) vfvp_record_lead([
             'source'    => 'deposit_request',
             'name'      => $name,
             'phone'     => $phone,
@@ -163,6 +160,11 @@ function vfvp_handle_deposit_form_ajax() {
             'car_model' => $car['name'] . ' - ' . $variant,
             'note'      => implode(' | ', $note_parts),
         ]);
+    }
+
+    $mail_sent = !empty($recipients) && (bool) wp_mail($recipients, $subject, $body, $headers);
+    if (!$mail_sent && $lead_id <= 0) {
+        wp_send_json_error(['message' => 'Chưa gửi được yêu cầu. Vui lòng thử lại sau.'], 503);
     }
 
     wp_send_json_success(['message' => 'Đã gửi yêu cầu đặt cọc. Đại lý sẽ liên hệ để xác nhận thông tin.']);
