@@ -3,7 +3,7 @@
  * Template Name: Dự toán chi phí lăn bánh
  */
 defined('ABSPATH') || exit;
-$dealer_profile = require __DIR__ . '/inc/dealer-profile.php';
+$dealer_profile = function_exists('vfvp_get_dealer_profile') ? vfvp_get_dealer_profile() : require __DIR__ . '/inc/dealer-profile.php';
 $fee_policy = require __DIR__ . '/inc/cost-estimate-policy.php';
 $fee_labels = [
     'giaxe'    => 'Giá niêm yết xe',

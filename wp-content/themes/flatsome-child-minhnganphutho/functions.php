@@ -2330,7 +2330,7 @@ function vfvp_render_lead_form($selected_car = '', $custom_cf7_shortcode = '') {
         }
     }
 
-    $dealer = require __DIR__ . '/inc/dealer-profile.php';
+    $dealer = function_exists('vfvp_get_dealer_profile') ? vfvp_get_dealer_profile() : require __DIR__ . '/inc/dealer-profile.php';
     return '<p role="status">Chưa mở được biểu mẫu. Vui lòng gọi ' . esc_html($dealer['phone']) . ' để được tư vấn.</p>';
 }
 

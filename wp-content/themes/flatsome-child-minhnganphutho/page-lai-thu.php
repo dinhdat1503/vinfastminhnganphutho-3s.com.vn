@@ -1,6 +1,6 @@
 <?php
 /* Template Name: Đăng ký lái thử VinFast */
-$dealer = require __DIR__ . '/inc/dealer-profile.php';
+$dealer = function_exists('vfvp_get_dealer_profile') ? vfvp_get_dealer_profile() : require __DIR__ . '/inc/dealer-profile.php';
 $test_drive_form = vfvp_get_test_drive_form();
 if ($test_drive_form) {
     $form_script = '/assets/js/test-drive-form.js';

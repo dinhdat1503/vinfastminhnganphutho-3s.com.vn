@@ -6,7 +6,7 @@ defined('ABSPATH') || exit;
 
 require_once __DIR__ . '/inc/service-booking.php';
 
-$dealer = require __DIR__ . '/inc/dealer-profile.php';
+$dealer = function_exists('vfvp_get_dealer_profile') ? vfvp_get_dealer_profile() : require __DIR__ . '/inc/dealer-profile.php';
 $choices = vfvp_service_booking_choices();
 $now = vfvp_service_booking_now();
 $values = vfvp_service_booking_defaults();

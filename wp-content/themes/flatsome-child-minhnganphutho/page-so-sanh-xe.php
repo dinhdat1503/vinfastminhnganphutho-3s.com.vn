@@ -6,7 +6,7 @@
 defined('ABSPATH') || exit;
 get_header();
 
-$dealer = require __DIR__ . '/inc/dealer-profile.php';
+$dealer = function_exists('vfvp_get_dealer_profile') ? vfvp_get_dealer_profile() : require __DIR__ . '/inc/dealer-profile.php';
 $catalogue = class_exists('VF_Vehicle_Repository') ? VF_Vehicle_Repository::get_all_cars() : [];
 $vf7_summary = $catalogue['vinfast-vf-7']['specs_summary'] ?? [];
 

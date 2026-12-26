@@ -9,7 +9,7 @@ get_header();
 
 $catalogue = vfvp_accessory_catalogue();
 $accessories = $catalogue['items'];
-$dealer = require __DIR__ . '/inc/dealer-profile.php';
+$dealer = function_exists('vfvp_get_dealer_profile') ? vfvp_get_dealer_profile() : require __DIR__ . '/inc/dealer-profile.php';
 $dealer_phone = preg_replace('/\D+/', '', $dealer['phone']);
 ?>
 

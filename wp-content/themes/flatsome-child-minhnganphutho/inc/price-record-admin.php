@@ -314,7 +314,7 @@ add_action('admin_post_vf_price_record_output', static function () {
 
 function vfvp_price_record_print(array $record) {
     header('Content-Type: text/html; charset=UTF-8');
-    $dealer = require __DIR__ . '/dealer-profile.php';
+    $dealer = function_exists('vfvp_get_dealer_profile') ? vfvp_get_dealer_profile() : require __DIR__ . '/dealer-profile.php';
     $title = vfvp_price_record_types()[$record['kind']]['label'] . ' ' . $record['code'];
     ?>
     <!doctype html>
