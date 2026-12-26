@@ -177,6 +177,13 @@ function vfvp_render_dealer_settings_page(): void {
 
         update_option(VFVP_DEALER_SETTINGS_OPTION, $payload, true);
         vfvp_clear_dealer_settings_cache();
+        if (function_exists('wp_cache_flush')) {
+            wp_cache_flush();
+        }
+        do_action('litespeed_purge_all');
+        if (!headers_sent()) {
+            header('X-LiteSpeed-Purge: *', false);
+        }
         if (!empty($_POST['vfvp_generate_token'])) {
             $notice = 'Đã tạo mới Catchie Sync Token an toàn.';
         } elseif (!empty($_POST['vfvp_generate_webhook_secret'])) {

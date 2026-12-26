@@ -424,7 +424,19 @@ class VF_Vehicle_REST_Controller {
             return $result;
         }
 
-        return rest_ensure_response($result);
+        return self::respond_with_litespeed_purge(is_array($result) ? $result : ['success' => true]);
+    }
+
+    private static function respond_with_litespeed_purge(array $payload) {
+        if (function_exists('wp_cache_flush')) {
+            wp_cache_flush();
+        }
+        do_action('litespeed_purge_all');
+        $response = rest_ensure_response($payload);
+        if ($response instanceof WP_REST_Response) {
+            $response->header('X-LiteSpeed-Purge', '*');
+        }
+        return $response;
     }
 
     /**
@@ -577,7 +589,7 @@ class VF_Vehicle_REST_Controller {
         }
         update_option('vfvp_dealer_sync_audit', $audit_log, false);
 
-        return rest_ensure_response([
+        return self::respond_with_litespeed_purge([
             'success'        => true,
             'actor'          => $actor,
             'updated_fields' => array_keys($validated),
